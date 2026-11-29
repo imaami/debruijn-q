@@ -5,6 +5,7 @@ import DeBruijn.Euler
 import DeBruijn.Graph
 import DeBruijn.LowerBound
 import DeBruijn.Values
+import DeBruijn.Audit
 
 /-!
 # Three open questions on de Bruijn sequences: Lean 4 formalization
