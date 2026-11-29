@@ -24,12 +24,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
-        with:
-          lake-package-directory: lean
-          auto-config: 'false'
-          build: 'false'
-          use-mathlib-cache: 'false'
+      - uses: actions/checkout@v7
+      - name: Install Elan
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y elan
       - run: make -C lean cache
       - run: make -C lean check
