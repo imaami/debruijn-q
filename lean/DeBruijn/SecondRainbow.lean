@@ -43,7 +43,7 @@ def rCut (t i : ℕ) :=
   if i = 0 then 4*t+2 else if i = 2*t then 4*t else if i = 4*t then 1
   else if i = 4*t+1 then 6 else if (rIndex t i)%2 = 0 then 4*t-6 else 2
 
-private theorem index_bound {t i : ℕ} (ht : 2 ≤ t) (hi : i ≤ 4*t+2) :
+private theorem index_bound {t i : ℕ} (ht : 2 ≤ t) (_hi : i ≤ 4*t+2) :
     rIndex t i < 4*t+2 := by
   unfold rIndex; split_ifs <;> omega
 
@@ -104,7 +104,7 @@ theorem rCut_arc {t i : ℕ} (ht : 2 ≤ t) (hi : i < 4*t+2) :
   · subst i
     constructor <;>
       simp (disch := omega) only [rPath, rColour, rCut, rEdgeIndex, rIndex, alt, reduce, cycle,
-        offset, cycleWrap, ite_eq_left, ite_eq_right, ↓reduceIte] <;> repeat' (first | omega | split)
+        offset, cycleWrap, ite_eq_left, ite_eq_right, ↓reduceIte] <;> omega
   by_cases hm : i = 2*t
   · subst i
     constructor <;>
@@ -114,12 +114,12 @@ theorem rCut_arc {t i : ℕ} (ht : 2 ≤ t) (hi : i < 4*t+2) :
   · subst i
     constructor <;>
       simp (disch := omega) only [rPath, rColour, rCut, rEdgeIndex, rIndex, alt, reduce, cycle,
-        offset, cycleWrap, ite_eq_left, ite_eq_right, ↓reduceIte] <;> repeat' (first | omega | split)
+        offset, cycleWrap, ite_eq_left, ite_eq_right, ↓reduceIte] <;> omega
   by_cases hl : i = 4*t+1
   · subst i
     constructor <;>
       simp (disch := omega) only [rPath, rColour, rCut, rEdgeIndex, rIndex, alt, reduce, cycle,
-        offset, cycleWrap, ite_eq_left, ite_eq_right, ↓reduceIte] <;> repeat' (first | omega | split)
+        offset, cycleWrap, ite_eq_left, ite_eq_right, ↓reduceIte] <;> omega
   have hs : rIndex t (i+1) = rIndex t i + 1 := by
     unfold rIndex; split_ifs <;> omega
   have hj : rIndex t i + 1 < 4*t+2 := by
@@ -129,16 +129,22 @@ theorem rCut_arc {t i : ℕ} (ht : 2 ≤ t) (hi : i < 4*t+2) :
 theorem rPath_first (t : ℕ) : rPath t 0 = 4*t+2 := by simp [rPath]
 
 theorem rPath_second {t : ℕ} (ht : 2 ≤ t) : rPath t 1 = 3 := by
-  simp (disch := omega) only [rPath, rIndex, alt, reduce, cycleWrap, ite_eq_left, ite_eq_right, ↓reduceIte] <;> omega
+  simp (disch := omega) only [rPath, rIndex, alt, reduce, cycleWrap,
+    ite_eq_left, ite_eq_right]
+  omega
 
 theorem rPath_last {t : ℕ} (ht : 2 ≤ t) : rPath t (4*t+2) = 1 := by
-  simp (disch := omega) only [rPath, rIndex, alt, reduce, cycleWrap, ite_eq_left, ite_eq_right, ↓reduceIte] <;> omega
+  simp (disch := omega) only [rPath, rIndex, alt, reduce, cycleWrap,
+    ite_eq_left, ite_eq_right, ↓reduceIte]
 
 theorem rColour_first {t : ℕ} (ht : 2 ≤ t) : rColour t 0 = 3 := by
-  simp (disch := omega) only [rColour, rEdgeIndex, alt, reduce, cycleWrap, ite_eq_left, ite_eq_right, ↓reduceIte] <;> omega
+  simp (disch := omega) only [rColour, rEdgeIndex, alt, reduce, cycleWrap,
+    ite_eq_left, ite_eq_right, ↓reduceIte]
+  omega
 
 theorem rColour_cut_one {t : ℕ} (ht : 2 ≤ t) : rColour t (4*t) = 7 := by
-  simp (disch := omega) only [rColour, rEdgeIndex, alt, reduce, cycleWrap, ite_eq_left, ite_eq_right, ↓reduceIte] <;> omega
+  simp (disch := omega) only [rColour, rEdgeIndex, alt, reduce, cycleWrap,
+    ite_eq_left, ite_eq_right, ↓reduceIte]
 
 /-- The only Walecki position used by both transversals is position one:
 there `R` leaves vertex six and `Q` leaves zero. Translation preserves positions. -/

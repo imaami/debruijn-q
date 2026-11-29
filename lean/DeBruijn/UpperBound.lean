@@ -3,13 +3,13 @@ import DeBruijn.Counting
 /-!
 # The upper bound (Section 3.2 and 3.3 of the paper)
 
-`window_bound` is Lemmas 4 and 5 (`lem:id`, `lem:block`) and Proposition 7 (`prop:upper`) in
-the general form of Remark 8 (`rem:general`): if the windows of length `n` that begin at `ℓ`
+`window_bound` is Lemmas 5 and 6 (`lem:id`, `lem:block`) and Proposition 8 (`prop:upper`) in
+the general form of Remark 9 (`rem:general`): if the windows of length `n` that begin at `ℓ`
 successive positions of a sequence are pairwise different, then the factor of length `ℓ` that
 begins `⌊(n-1)/2⌋` positions later has at most `D k n` more symbols `a` than symbols `c`.
 
-`CyclicWord.IsDeBruijn.disc_le` is Proposition 7: a de Bruijn sequence of order `n` has
-discrepancy at most `D k n`. `CyclicWord.disc_le_of_injective` is Remark 8 for cyclic words.
+`CyclicWord.IsDeBruijn.disc_le` is Proposition 8: a de Bruijn sequence of order `n` has
+discrepancy at most `D k n`. `CyclicWord.disc_le_of_injective` is Remark 9 for cyclic words.
 
 The potential `Φ` of the paper appears here as
 `T j = ∑_{t < n} (S (j + L) - S (j + t))`, where `S` is the sequence of the partial sums of
@@ -99,7 +99,7 @@ theorem abs_prefix_sub_le (f : ℕ → ℤ) (hf : ∀ t, |f t| ≤ 1) (i j : ℕ
 variable {α : Type*} [DecidableEq α] [Fintype α]
 
 omit [DecidableEq α] in
-/-- The number `D k n` as an integer, with the sum of Lemma 6. -/
+/-- The number `D k n` as an integer, with the sum of Lemma 7. -/
 theorem D_cast {a c : α} (hac : a ≠ c) (n : ℕ) :
     (D (Fintype.card α) n : ℤ) =
       ∑ j ∈ range n, ((n - 1).choose j : ℤ) * ((Fintype.card α : ℤ) - 2) ^ (n - 1 - j) *
@@ -109,7 +109,7 @@ theorem D_cast {a c : α} (hac : a ≠ c) (n : ℕ) :
   push_cast [Nat.cast_sub hk]
   rfl
 
-/-- **Lemmas 4, 5 and Proposition 7** in the form of Remark 8. Let `u` be a sequence of
+/-- **Lemmas 5, 6 and Proposition 8** in the form of Remark 9. Let `u` be a sequence of
 symbols such that the windows `u_j ⋯ u_{j+n-1}` for `j < ℓ` are pairwise different. Then the
 factor `u_L ⋯ u_{L+ℓ-1}` with `L = ⌊(n-1)/2⌋` has at most `D k n` more symbols `a` than
 symbols `c`. -/
@@ -122,7 +122,7 @@ theorem window_bound {n : ℕ} (hn : 0 < n) {a c : α} (hac : a ≠ c) (u : ℕ 
   let S : ℕ → ℤ := fun i => ∑ t ∈ range i, f t
   let T : ℕ → ℤ := fun j => ∑ t ∈ range n, (S (j + L) - S (j + t))
   let W : ℕ → ℤ := fun j => ∑ t ∈ range n, f (j + t)
-  -- Lemma 4: `n y_{j+L} - s(W_j) = Φ(U_{j+1}) - Φ(U_j)`
+  -- Lemma 5: `n y_{j+L} - s(W_j) = Φ(U_{j+1}) - Φ(U_j)`
   have hstep : ∀ j, T (j + 1) - T j = n * f (j + L) - W j := by
     intro j
     have h : ∀ t, (S (j + 1 + L) - S (j + 1 + t)) - (S (j + L) - S (j + t))
@@ -137,7 +137,7 @@ theorem window_bound {n : ℕ} (hn : 0 < n) {a c : α} (hac : a ≠ c) (u : ℕ 
       = n * f (j + L) - ∑ t ∈ range n, f (j + t)
     rw [← sum_sub_distrib, sum_congr rfl (fun t _ => h t), sum_sub_distrib, sum_const, card_range,
       nsmul_eq_mul]
-  -- Lemma 5: the sum of Lemma 4 over `j < ℓ` telescopes
+  -- Lemma 6: the sum of Lemma 5 over `j < ℓ` telescopes
   have htel : (n : ℤ) * ∑ j ∈ range ℓ, f (j + L) = ∑ j ∈ range ℓ, W j + (T ℓ - T 0) := by
     rw [← sum_range_sub T ℓ, sum_congr rfl (fun j _ => hstep j), sum_sub_distrib, mul_sum]
     ring
@@ -171,7 +171,7 @@ theorem window_bound {n : ℕ} (hn : 0 < n) {a c : α} (hac : a ≠ c) (u : ℕ 
     have h1 := abs_le.mp (hTabs ℓ)
     have h0 := abs_le.mp (hTabs 0)
     linarith
-  -- the arithmetic at the end of the proof of Proposition 7
+  -- the arithmetic at the end of the proof of Proposition 8
   obtain ⟨hb1, hb2⟩ := potential_bound hn
   have hb1' : (L : ℤ) * (L + 1) + ((n - 1 - L : ℕ) : ℤ) * (((n - 1 - L : ℕ) : ℤ) + 1)
       ≤ (n : ℤ) * ((n / 2 : ℕ) : ℤ) + ((n / 2 : ℕ) : ℤ) := by exact_mod_cast hb1
@@ -192,7 +192,7 @@ theorem window_bound {n : ℕ} (hn : 0 < n) {a c : α} (hac : a ≠ c) (u : ℕ 
   have := lt_of_mul_lt_mul_left key hnpos.le
   linarith
 
-/-- **Remark 8** (`rem:general`). The bound `D k n` holds for every cyclic word whose windows
+/-- **Remark 9** (`rem:general`). The bound `D k n` holds for every cyclic word whose windows
 of length `n ≥ 1` at different positions are different words. -/
 theorem CyclicWord.disc_le_of_injective {N n : ℕ} [NeZero N] {x : CyclicWord α N}
     (hx : Function.Injective fun (i : ZMod N) (t : Fin n) => x (i + (t : ℕ))) (hn : 0 < n) :
@@ -226,7 +226,7 @@ theorem CyclicWord.disc_le_of_injective {N n : ℕ} [NeZero N] {x : CyclicWord �
       Nat.mod_eq_of_lt (lt_of_lt_of_le ht' h2)] at h3
     exact h3
 
-/-- **Proposition 7** (`prop:upper`). A de Bruijn sequence of order `n ≥ 1` over an alphabet
+/-- **Proposition 8** (`prop:upper`). A de Bruijn sequence of order `n ≥ 1` over an alphabet
 of `k` symbols has discrepancy at most `D k n`. -/
 theorem CyclicWord.IsDeBruijn.disc_le {N n : ℕ} [NeZero N] {x : CyclicWord α N}
     (hx : x.IsDeBruijn n) (hn : 0 < n) : x.disc ≤ D (Fintype.card α) n :=

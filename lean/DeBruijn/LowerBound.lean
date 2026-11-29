@@ -4,7 +4,7 @@ import DeBruijn.UpperBound
 /-!
 # The lower bound (Section 3.4 of the paper) and Theorem 1
 
-`exists_deBruijn_with_factor` is Proposition 10 (`prop:lower`): an Euler circuit of the edges
+`exists_deBruijn_with_factor` is Proposition 11 (`prop:lower`): an Euler circuit of the edges
 of positive score from the vertex `v* = c^(m-h) a^h`, followed by an Euler circuit of the
 other edges from the same vertex, gives a de Bruijn sequence of order `n = m + 1` with a
 factor that has `D k n` more symbols `a` than symbols `c`. Here `h = ⌊n/2⌋`.
@@ -25,7 +25,7 @@ abbrev Epos (a c : α) (m : ℕ) : Finset (Fin (m + 1) → α) := univ.filter fu
 abbrev Enonpos (a c : α) (m : ℕ) : Finset (Fin (m + 1) → α) :=
   univ.filter fun w => score a c w ≤ 0
 
-/-- The vertex `v* = c^(m-h) a^h` of Proposition 10, where `h = ⌊(m+1)/2⌋`. -/
+/-- The vertex `v* = c^(m-h) a^h` of Proposition 11, where `h = ⌊(m+1)/2⌋`. -/
 def vstar (a c : α) (m : ℕ) : Fin m → α := fun s => if s.val + (m + 1) / 2 < m then c else a
 
 /-- The edge `v* b` out of the vertex `v*`. -/
@@ -99,7 +99,7 @@ theorem card_Epos_le (a c : α) (m : ℕ) : (Epos a c m).card ≤ (Enonpos a c m
     funext i
     exact (Equiv.swap a c).injective (congrFun h i)
 
-/-- **Lemma 9** and Euler's theorem for `E_+`: an Euler circuit of the edges of positive score
+/-- **Lemma 10** and Euler's theorem for `E_+`: an Euler circuit of the edges of positive score
 that begins with the edge `v* a`; it ends in `v*`. -/
 theorem exists_circuit_pos {a c : α} (hac : a ≠ c) (m : ℕ) :
     ∃ l : List (Fin (m + 1) → α),
@@ -127,7 +127,7 @@ theorem exists_circuit_pos {a c : α} (hac : a ≠ c) (m : ℕ) :
     (cut_of_iterate Fin.init Fin.tail (Epos a c m) (push a) hφ hlink (fun _ => a) (m + 1) hr) hmem
   exact ⟨l, h1, h2, h3, by rw [h4, init_estar]⟩
 
-/-- **Lemma 9** and Euler's theorem for `E_≤`: an Euler circuit of the edges of score at most
+/-- **Lemma 10** and Euler's theorem for `E_≤`: an Euler circuit of the edges of score at most
 `0` that begins with the edge `v* c`; it ends in `v*`. -/
 theorem exists_circuit_nonpos {a c : α} (hac : a ≠ c) (m : ℕ) :
     ∃ l : List (Fin (m + 1) → α),
@@ -156,7 +156,7 @@ theorem exists_circuit_nonpos {a c : α} (hac : a ≠ c) (m : ℕ) :
     hmem
   exact ⟨l, h1, h2, h3, by rw [h4, init_estar]⟩
 
-/-- **Proposition 10** (`prop:lower`). For two different symbols `a` and `c` there is a de
+/-- **Proposition 11** (`prop:lower`). For two different symbols `a` and `c` there is a de
 Bruijn sequence of order `m + 1` with a factor that has `D k (m + 1)` more symbols `a` than
 symbols `c`. -/
 theorem exists_deBruijn_with_factor {a c : α} (hac : a ≠ c) (m : ℕ) :

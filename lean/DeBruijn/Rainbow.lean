@@ -1,6 +1,6 @@
 import DeBruijn.Blocks
 
-/-! # Cutting a rainbow path from a Hamiltonian cycle decomposition (Lemma 13) -/
+/-! # Cutting a rainbow path from a Hamiltonian cycle decomposition (Lemma 16) -/
 
 namespace DeBruijn
 
@@ -81,13 +81,13 @@ theorem isBlockChain (hk : 2 ≤ k) : IsBlockChain k w.blocks := by
       by_cases hz : q = 0
       · subst q
         simp only [blocks, ite_eq_left]
-        congr 1 <;> omega
+        congr 1; omega
       · rw [w.last hq (by omega)]
-        congr 1 <;> omega
+        congr 1; omega
     · have hq' : q + 1 = k := by omega
       rw [hq', Nat.mod_self, w.last hq (by omega)]
       simp only [blocks, ite_eq_left]
-      congr 1 <;> omega
+      congr 1; omega
   · intro q hq q' hq' r s hr hs hsrc hdst
     -- Name each traversed arc by its original cycle and its position in that cycle.
     let row := fun q r => if q = 0 then r else k - 1 - q

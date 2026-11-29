@@ -13,12 +13,12 @@ vertices are the functions `Fin m → α`, and an edge `f` follows an edge `e` e
 
 * An Euler circuit, which is a list of edges, becomes a closed walk indexed by `ZMod N`
   through `cyc` (see `DeBruijn/Cyc.lean`).
-* `closed_walk_apply`, `isDeBruijn_of_closed_walk`: Lemma 3 (`lem:labels`). On a closed walk
+* `closed_walk_apply`, `isDeBruijn_of_closed_walk`: Lemma 4 (`lem:labels`). On a closed walk
   every edge is spelled by the labels of the walk, and the labels of an Euler circuit of
   `G_m` form a de Bruijn sequence of order `m + 1`.
 * `sum_score_closed_walk`: the scores of the edges of a closed walk add up to `m + 1` times
   the sum of the weights of its labels.
-* `balanced`, `push`: Lemma 9 (`lem:facts`) for a set of edges that is given by a condition
+* `balanced`, `push`: Lemma 10 (`lem:facts`) for a set of edges that is given by a condition
   on the score.
 -/
 
@@ -30,7 +30,7 @@ section walk
 
 variable {α : Type*} {m : ℕ} {M : ℕ}
 
-/-- **Lemma 3** (`lem:labels`), first statement. On a closed walk `e` in the de Bruijn graph,
+/-- **Lemma 4** (`lem:labels`), first statement. On a closed walk `e` in the de Bruijn graph,
 the symbol of the edge `e i` that stands `t` places before its end is the label of the edge
 `e (i - t)`. -/
 theorem closed_walk_apply (e : ZMod M → (Fin (m + 1) → α))
@@ -63,7 +63,7 @@ theorem closed_walk_window (e : ZMod M → (Fin (m + 1) → α))
   congr 1
   rw [Nat.cast_sub hs]; ring
 
-/-- **Lemma 3** (`lem:labels`), second statement. The labels of a closed walk in `G_m` that
+/-- **Lemma 4** (`lem:labels`), second statement. The labels of a closed walk in `G_m` that
 contains every edge exactly once form a de Bruijn sequence of order `m + 1`. -/
 theorem isDeBruijn_of_closed_walk (e : ZMod M → (Fin (m + 1) → α))
     (he : ∀ i, Fin.tail (e i) = Fin.init (e (i + 1))) (hbij : Function.Bijective e) :
@@ -113,7 +113,7 @@ theorem score_eq_init (a c : α) (w : Fin (m + 1) → α) :
     score a c w = score a c (Fin.init w) + wt a c (w (Fin.last m)) := by
   simp [score, Fin.sum_univ_castSucc, Fin.init]
 
-/-- **Lemma 9** (`lem:facts`), (i). A set of edges that is given by a condition on the score
+/-- **Lemma 10** (`lem:facts`), (i). A set of edges that is given by a condition on the score
 has at every vertex `v` as many edges coming in as going out: the edges `bv` and `vb` have
 the same score. -/
 theorem balanced [Fintype α] (a c : α) (p : ℤ → Prop) [DecidablePred p] (v : Fin m → α) :
@@ -178,7 +178,7 @@ theorem push_iterate_apply (b : α) (w : Fin (m + 1) → α) :
       exact ih s'.succ (by simp only [Fin.val_castSucc, Fin.val_succ] at hs ⊢; omega)
 
 omit [DecidableEq α] in
-/-- **Lemma 9** (`lem:facts`), (ii). After `m + 1` steps with the label `b` every edge has
+/-- **Lemma 10** (`lem:facts`), (ii). After `m + 1` steps with the label `b` every edge has
 become the loop `b^(m+1)`. -/
 theorem push_iterate (b : α) (w : Fin (m + 1) → α) : (push b)^[m + 1] w = fun _ => b :=
   funext fun s => push_iterate_apply b w (m + 1) s (by omega)

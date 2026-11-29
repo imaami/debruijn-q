@@ -2,7 +2,7 @@ import DeBruijn.Basic
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
-# The sum of the positive scores (Lemma 6 of the paper, `lem:P`)
+# The sum of the positive scores (Lemma 7 of the paper, `lem:P`)
 
 For two different symbols `a`, `c` of an alphabet of `k` symbols, the positive scores of the
 words of length `n` add up to
@@ -185,7 +185,7 @@ theorem sum_words_eq_iterate {a c : α} (hac : a ≠ c) (m : ℕ) (F : ℤ → �
           rw [sum_wt hac (fun t => (Lam ((Fintype.card α : ℤ) - 2))^[m] F (u + t))]
           simp [Lam, sub_eq_add_neg]
 
-/-- **Lemma 6** (`lem:P`). The positive scores of the words of length `n` add up to
+/-- **Lemma 7** (`lem:P`). The positive scores of the words of length `n` add up to
 `n * ∑_{j < n} C(n-1,j) (k-2)^(n-1-j) C(j,⌊(j+1)/2⌋)`; the sum is the one in `D k n`. -/
 theorem sum_pos_score {a c : α} (hac : a ≠ c) (n : ℕ) :
     ∑ w : Fin n → α, max (score a c w) 0 =

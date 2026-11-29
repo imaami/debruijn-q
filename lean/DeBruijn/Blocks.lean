@@ -2,13 +2,13 @@ import DeBruijn.Check
 import DeBruijn.Counting
 
 /-!
-# Chains as blocks (Proposition 12 of the paper, `prop:blocks`)
+# Chains as blocks (Proposition 15 of the paper, `prop:blocks`)
 
 A chain on `k` symbols consists of `k` paths, each a permutation of the symbols. In this file
 it is given by a function `P`, where `P q r` is the symbol at the place `r` of the path `q`,
 for `q, r < k`. The cyclic word `P_0 P_1 ⋯ P_{k-1}` is `blockWord k P`.
 
-`IsBlockChain.isDeBruijn` and `IsBlockChain.disc_eq` are Proposition 12: the cyclic word of
+`IsBlockChain.isDeBruijn` and `IsBlockChain.disc_eq` are Proposition 15: the cyclic word of
 a chain is a de Bruijn sequence of order `2` with discrepancy `2`. `IsBlockChain.exists_last`
 and `IsBlockChain.last_inj` say that every symbol is the last symbol of exactly one path.
 
@@ -117,7 +117,7 @@ theorem IsBlockChain.exists_pos (hP : IsBlockChain k P) (hk : k = Fintype.card �
   obtain ⟨r, hr⟩ := hbij.2 x
   exact ⟨r, r.isLt, hr⟩
 
-/-- **Proposition 12**, first statement. Every symbol is the last symbol of a path: otherwise
+/-- **Proposition 15**, first statement. Every symbol is the last symbol of a path: otherwise
 it would have a successor in each of the `k` paths, and these `k` successors would be
 different symbols other than itself. -/
 theorem IsBlockChain.exists_last [DecidableEq α] (hP : IsBlockChain k P)
@@ -147,7 +147,7 @@ theorem IsBlockChain.exists_last [DecidableEq α] (hP : IsBlockChain k P)
   have hpos : 0 < k := by rw [hk]; exact Fintype.card_pos_iff.mpr ⟨x⟩
   omega
 
-/-- **Proposition 12**, first statement. No symbol is the last symbol of two paths. -/
+/-- **Proposition 15**, first statement. No symbol is the last symbol of two paths. -/
 theorem IsBlockChain.last_inj [DecidableEq α] (hP : IsBlockChain k P) (hk : k = Fintype.card α)
     {q q' : ℕ} (hq : q < k) (hq' : q' < k) (h : P q (k - 1) = P q' (k - 1)) : q = q' := by
   have hsurj : Function.Surjective (fun q : Fin k => P q (k - 1)) := fun x => by
@@ -159,7 +159,7 @@ theorem IsBlockChain.last_inj [DecidableEq α] (hP : IsBlockChain k P) (hk : k =
 
 variable [NeZero k]
 
-/-- **Proposition 12**, second statement. The cyclic word of a chain is a de Bruijn sequence
+/-- **Proposition 15**, second statement. The cyclic word of a chain is a de Bruijn sequence
 of order `2`. -/
 theorem IsBlockChain.isDeBruijn [DecidableEq α] (hP : IsBlockChain k P)
     (hk : k = Fintype.card α) : (blockWord k P).IsDeBruijn 2 := by
@@ -201,7 +201,7 @@ theorem IsBlockChain.isDeBruijn [DecidableEq α] (hP : IsBlockChain k P)
   apply ZMod.val_injective
   rw [← Nat.div_add_mod' i.val k, ← Nat.div_add_mod' j.val k, key.1, key.2]
 
-/-- **Proposition 12**, third statement. The cyclic word of a chain has discrepancy `2`. A
+/-- **Proposition 15**, third statement. The cyclic word of a chain has discrepancy `2`. A
 whole path has one symbol `a` and one symbol `c`, so every partial sum of the weights is
 `-1`, `0` or `1`. -/
 theorem IsBlockChain.disc_eq [DecidableEq α] (hP : IsBlockChain k P) (hk : k = Fintype.card α)

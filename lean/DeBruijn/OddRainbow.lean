@@ -16,7 +16,7 @@ the colours of the arcs out of those vertices. -/
 def alternating (t evenOffset i : ℕ) :=
   wrap3 (4*t+2) (2*i + if i%2 = 0 then evenOffset else 3)
 
-private theorem alt_lt {t e i : ℕ} (ht : 1 ≤ t) (he : e ≤ 4*t+2) (hi : i < 4*t+2) :
+private theorem alt_lt {t e i : ℕ} (_ht : 1 ≤ t) (he : e ≤ 4*t+2) (hi : i < 4*t+2) :
     alternating t e i < 4*t+2 := by
   unfold alternating wrap3 cycleWrap
   split_ifs <;> omega

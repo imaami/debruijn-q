@@ -9,7 +9,7 @@ cyclically, and (b) no arc occurs twice. The paper states (b) as "every arc is a
 exactly one path" and notes that it suffices that no arc occurs twice, because the paths have
 as many arcs together as there are arcs.
 
-`IsPathChain.isDeBruijn` and `IsPathChain.disc_eq` are Proposition 12 (`prop:blocks`) for the
+`IsPathChain.isDeBruijn` and `IsPathChain.disc_eq` are Proposition 15 (`prop:blocks`) for the
 cyclic word `P_0 P_1 ⋯ P_{k-1}`, which is `cyc ps.flatten _`.
 -/
 
@@ -50,7 +50,7 @@ theorem mem_arcs_iff {p : List α} {u v : α} :
     refine ⟨i, by rw [length_arcs]; omega, ?_⟩
     rw [getElem_arcs, h1, h2]
 
-/-- **Definition 11.** A chain on the alphabet `α` of `k` symbols: a list of `k` paths, each
+/-- **Definition 14.** A chain on the alphabet `α` of `k` symbols: a list of `k` paths, each
 with all `k` symbols, such that
 (a) every path starts with the last symbol of the path before it, and the first path with the
 last symbol of the last path, and
@@ -199,7 +199,7 @@ theorem IsPathChain.cyc_flatten [Inhabited α] (hc : IsPathChain ps) :
   show ps.flatten[i.val]'_ = blocks ps _ _
   rw [Option.some.inj h1, blocks_eq ps hq' (by rw [hlen]; exact hr)]
 
-/-- **Proposition 12** (`prop:blocks`). The cyclic word `P_0 P_1 ⋯ P_{k-1}` of a chain is a
+/-- **Proposition 15** (`prop:blocks`). The cyclic word `P_0 P_1 ⋯ P_{k-1}` of a chain is a
 de Bruijn sequence of order `2`. -/
 theorem IsPathChain.isDeBruijn [DecidableEq α] (hc : IsPathChain ps) :
     CyclicWord.IsDeBruijn (cyc ps.flatten hc.length_flatten) 2 := by
@@ -208,7 +208,7 @@ theorem IsPathChain.isDeBruijn [DecidableEq α] (hc : IsPathChain ps) :
   rw [hc.cyc_flatten]
   exact hc.isBlockChain.isDeBruijn rfl
 
-/-- **Proposition 12** (`prop:blocks`). The cyclic word `P_0 P_1 ⋯ P_{k-1}` of a chain on at
+/-- **Proposition 15** (`prop:blocks`). The cyclic word `P_0 P_1 ⋯ P_{k-1}` of a chain on at
 least two symbols has discrepancy `2`. -/
 theorem IsPathChain.disc_eq [DecidableEq α] (hc : IsPathChain ps) (hk : 2 ≤ Fintype.card α) :
     CyclicWord.disc (cyc ps.flatten hc.length_flatten) = 2 := by

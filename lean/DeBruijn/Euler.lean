@@ -14,7 +14,7 @@ Connectedness is used in the form of a cut condition: for every proper nonempty 
 `F` some edge of `S` and some edge of `F` outside `S` follow each other, in one of the two
 orders. `cut_of_iterate` derives it from a map `φ : F → F` that sends every edge to an edge
 that follows it and leads every edge to one fixed edge, which is how the paper proves
-connectedness in Lemma 9 (`lem:facts`).
+connectedness in Lemma 10 (`lem:facts`).
 -/
 
 namespace DeBruijn

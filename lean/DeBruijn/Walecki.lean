@@ -1,6 +1,6 @@
 import DeBruijn.Rainbow
 
-/-! # The Walecki cycles on `2m` residues and one extra vertex (Lemma 15) -/
+/-! # The Walecki cycles on `2m` residues and one extra vertex (Lemma 18) -/
 
 namespace DeBruijn.Walecki
 
@@ -19,7 +19,7 @@ private theorem offset_inj {m p q : ℕ} (hp : p < 2*m) (hq : q < 2*m)
   unfold offset at h
   split_ifs at h <;> omega
 
-private theorem add_cancel {n c a b : ℕ} (hc : c < n) (ha : a < n) (hb : b < n)
+private theorem add_cancel {n c a b : ℕ} (_hc : c < n) (ha : a < n) (hb : b < n)
     (h : cycleWrap n (c+a) = cycleWrap n (c+b)) : a = b := by
   unfold cycleWrap at h
   split_ifs at h <;> omega

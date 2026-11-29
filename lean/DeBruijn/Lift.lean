@@ -1,7 +1,7 @@
 import DeBruijn.Blocks
 
 /-!
-# Adding a symbol to a chain (Lemma 14)
+# Adding a symbol to a chain (Lemma 17)
 
 Index the chain starting with the row that will split. The transversal `T`
 ends with the last vertex of this row. Its edge at position `i` occurs
@@ -214,7 +214,7 @@ private theorem locate (t : Transversal k P T) (hk : 2 ≤ k) {q r : ℕ}
         show ¬ r < t.cut (q+1)+1 by omega, atNew, show ¬ r+1 < t.cut (q+1)+1 by omega,
         show r+1 ≠ t.cut (q+1)+1 by omega, show r-1+1 = r by omega] using h
 
-/-- **Lemma 14.** Subdividing the marked arcs with a fresh vertex and splitting the
+/-- **Lemma 17.** Subdividing the marked arcs with a fresh vertex and splitting the
 distinguished row into two at this vertex gives a chain on one more symbol. -/
 theorem isBlockChain (t : Transversal k P T) (hc : IsBlockChain k P) (hk : 2 ≤ k) :
     IsBlockChain (k+1) (rows t) := by
