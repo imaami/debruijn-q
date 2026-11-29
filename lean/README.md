@@ -1,111 +1,111 @@
-# Lean 4 formalization of "Three open questions on de Bruijn sequences"
+# Lean proofs for *Three open questions on de Bruijn sequences*
 
-This directory holds a Lean 4 / Mathlib formalization of the paper in the
-repository root (`debruijn-three-questions.tex`, version 4.2).
+This project formalizes the three main results of manuscript v4.2. The theorem
+numbers below refer to the PDF in the repository root.
 
-**Status: work in progress.** Theorem 1 of the paper is machine-checked in
-full. Of Theorem 2, the cases `k ≤ 10` other than `k = 7` are machine-checked,
-and so is the reduction of every `k ≥ 6` to the existence of a chain
-(Proposition 12); the construction of a chain for every `k ≥ 6`
-(Sections 4.2 to 4.6) is not formalized yet. Theorem 3 is not formalized.
-The tables below say for every statement whether it is machine-checked.
-
-Nothing in this directory uses `sorry`, an additional axiom or
-`native_decide`: the theorems depend only on the three standard axioms of
-Lean and Mathlib (`propext`, `Classical.choice`, `Quot.sound`). The file
-`DeBruijn/Audit.lean` checks this for the main theorems during the build.
-
-## Building
-
-    cd lean
-    lake exe cache get     # prebuilt Mathlib; optional, saves a long build
-    lake build
-
-The toolchain is pinned in `lean-toolchain` (Lean 4.36.0) and Mathlib in
-`lake-manifest.json` (tag `v4.36.0`).
-
-## The definitions
-
-They are in `DeBruijn/Basic.lean` and follow Section 2 of the paper.
-
-* `CyclicWord α N` is `ZMod N → α`: a word of length `N` whose indices are
-  read modulo `N`.
-* `x.count i ℓ a` is the number of the symbols `a` in the factor
-  `x_i ⋯ x_{i+ℓ-1}`.
-* `x.IsDeBruijn n`: every word of length `n` is `x_i ⋯ x_{i+n-1}` for
-  exactly one `i` modulo `N`.
-* `x.disc`: the largest value of `|f|_a - |f|_c` over the factors `f` with
-  `1 ≤ |f| ≤ N` and the symbols `a`, `c`. The lemma `disc_le_iff` restates
-  it: `x.disc ≤ d` exactly if `|f|_a ≤ |f|_c + d` for all of them.
-* `D k n = ∑_{t=1}^{n} C(n-1,t-1) (k-2)^(n-t) C(t-1,⌊t/2⌋) + ⌊n/2⌋`.
-
-## What is machine-checked
-
-| Paper | Lean | File |
+| Result | Lean declaration | What the statement gives |
 |---|---|---|
-| Theorem 1 (`thm:max`) | `max_discrepancy` | `LowerBound.lean` |
-| Theorem 1, binary case | `max_discrepancy_binary`, `D_two` | `Values.lean` |
-| Table of `D(k,n)`, `D(k,1)=1`, `D(k,2)=k` | `example`s, `D_one`, `D_order_two` | `Values.lean` |
-| Euler's theorem (quoted in Section 2) | `exists_euler_circuit` | `Euler.lean` |
-| Lemma 3 (`lem:labels`) | `closed_walk_apply`, `isDeBruijn_of_closed_walk` | `Graph.lean` |
-| Lemmas 4, 5 (`lem:id`, `lem:block`) | inside `window_bound` | `UpperBound.lean` |
-| Lemma 6 (`lem:P`) | `sum_pos_score` | `Counting.lean` |
-| Proposition 7 (`prop:upper`) | `CyclicWord.IsDeBruijn.disc_le` | `UpperBound.lean` |
-| Remark 8 (`rem:general`) | `window_bound`, `CyclicWord.disc_le_of_injective` | `UpperBound.lean` |
-| Lemma 9 (`lem:facts`) | `balanced`, `push_iterate`, `exists_circuit_pos`, `exists_circuit_nonpos` | `Graph.lean`, `LowerBound.lean` |
-| Proposition 10 (`prop:lower`) | `exists_deBruijn_with_factor` | `LowerBound.lean` |
+| Theorem 1 | `DeBruijn.max_discrepancy` | For every `k ≥ 2` and `n ≥ 1`, every sequence has discrepancy at most `D k n` and some sequence attains it. |
+| Theorem 2 | `DeBruijn.min_discrepancy_order_two` | For every `k ≥ 2`, the minimum at order two is three for `k = 3, 4` and two otherwise. The conclusion includes attainment. |
+| Chain existence in Section 4 | `DeBruijn.exists_pathChain` | For every `k ≥ 6` there is a list of Hamiltonian paths covering the directed arcs exactly once, in cyclic endpoint order. |
+| Theorem 3, bijection | `DeBruijn.TreeCoding.spanningTreeCode` | An equivalence, with encoder and decoder, from words of exactly `k^m - m - 1` letters to spanning in-trees of the de Bruijn graph at the specified root. |
+| Theorem 3, randomness | `DeBruijn.fixed_root_sampling` | Independent uniform letters give every tree probability `1 / k^(k^m - m - 1)`. Any surjective fixed-length sampler needs at least that many letters. |
+| Theorem 3, complexity | `DeBruijn.fixed_root_sampling_linear` | The indexed RAM algorithm has worst-case linear work and storage in `V = k^m`. Each stage returns the parent relation of the bijection. |
 
-| Section 2: discrepancy at least `n` | `CyclicWord.IsDeBruijn.le_disc` | `Check.lean` |
-| Definition 11 (chain) | `IsPathChain` | `Chain.lean` |
-| Proposition 12 (`prop:blocks`) | `IsPathChain.isDeBruijn`, `IsPathChain.disc_eq`, `IsBlockChain.exists_last`, `IsBlockChain.last_inj` | `Chain.lean`, `Blocks.lean` |
-| Theorem 2, `k = 2` and `k = 5` | `exists_disc_two_2`, `exists_disc_two_5` | `SmallCases.lean` |
-| Theorem 2, `k = 3` and `k = 4` | `not_exists_disc_le_two_3`, `not_exists_disc_le_two_4`, `exists_disc_three_3`, `exists_disc_three_4` | `SmallCases.lean`, `Search.lean` |
-| The four chains of Section 4.7 | `isPathChain_chain6`, `_chain8`, `_chain9`, `_chain10` | `SmallCases.lean` |
-| Theorem 2 (`thm:order2`) for `2 ≤ k ≤ 10`, `k ≠ 7` | `min_discrepancy_order_two_small` | `Order2.lean` |
-| Theorem 2 for `k ≥ 6`, given a chain on `k` symbols | `min_discrepancy_order_two_of_chain` | `Order2.lean` |
+## Build and check
 
-The statement of Theorem 1 in Lean:
+Install Elan so that `lake` is on the path. From the repository root run
 
-    theorem max_discrepancy (k n : ℕ) (hk : 2 ≤ k) (hn : 1 ≤ n) :
-        (∀ x : CyclicWord (Fin k) (k ^ n), x.IsDeBruijn n → x.disc ≤ D k n) ∧
-          ∃ x : CyclicWord (Fin k) (k ^ n), x.IsDeBruijn n ∧ x.disc = D k n
+```sh
+make -C lean cache
+make -C lean check
+```
 
-Two remarks on how the proofs differ from the text.
+The first command downloads the precompiled Mathlib modules used by the project.
+The second runs the default Lake target, including the axiom audit and the
+sampler examples. It also works without the cache, at the cost of compiling
+the dependencies locally. Elan reads the Lean version from `lean-toolchain`,
+and Lake reads dependency revisions from `lake-manifest.json`.
 
-* The proofs of the paper are for `n ≥ 2` and treat `n = 1` apart. The Lean
-  proofs work for every `n ≥ 1` at once.
-* Lemma 6 is proved as in the paper, by the sum over the number `t` of the
-  positions that hold `a` or `c`, but through a recursion on the length of
-  the word in place of the count of the sets of positions. The second form
-  of the lemma, which the paper adds after it, is not formalized.
+The **Lean** GitHub Actions workflow runs the same commands on Ubuntu for
+pushes and pull requests touching the project. It also declares
+`workflow_dispatch` for repositories whose default branch contains the workflow.
 
-Three remarks on the finite computations of Section 4.
+For a separate kernel replay of the compiled project declarations, run
+`make -C lean replay`. It starts one checker process per module with the
+same pinned dependencies.
 
-* They are evaluated by the kernel of Lean through `decide`, not by compiled
-  code. The sequences and chains are tested by the functions of
-  `Check.lean` and by the decidable definition of a chain.
-* For `k = 3` and `k = 4` the paper reports a search through all sequences.
-  `Search.lean` has a search with the same result and the proof that it
-  misses no sequence (`not_exists_disc_le_two`): a sequence is read from its
-  factor `00`, and a beginning is given up when a pair of successive symbols
-  repeats or a factor has three more symbols of one kind than of another.
-  The proof by hand for `k = 3` in Section 4.7 is not formalized; the search
-  covers that case.
-* The paper does not print a sequence of discrepancy `3` for `k = 3` and
-  `k = 4`. The Lean files use `001102122` and `0011223302131032`.
+## Discrepancy and chains
 
-## What is not machine-checked
+`CyclicWord α N` is a function from `ZMod N` to the alphabet.
+`IsDeBruijn n` requires exactly one position for each length-`n` word.
+`disc` maximizes the difference between two symbol counts over all cyclic
+factors of lengths one through `N`. Both discrepancy theorems use these
+same definitions.
 
-* Theorem 1 says in addition that, together with Theorem 5.3 of Gabrić and
-  Sawada, it proves their Conjecture 5.5. That theorem is about their
-  sequence `DB_max(n)` and is not formalized, and neither is the paragraph
-  of the paper that identifies `DB_max(n)` with a sequence of
-  Proposition 10. What is checked is the second half of the conjecture: the
-  number is the largest possible discrepancy.
-* The asymptotic remark at the end of Section 3 and the paragraph on the
-  lexicographically least sequence.
-* Theorem 2 for `k = 7` and for `k ≥ 11`: Lemmas 13, 14, 15 and 16 and the
-  paths of Sections 4.4 and 4.5, which give a chain for every `k ≥ 6`.
-* The remarks of Section 4 on the literature, Remark 17 and the five
-  sequences of Section 4.8.
-* Section 5 (Theorem 3, Proposition 21 and the remarks).
+| Part of v4.2 | Proof files under `DeBruijn/` |
+|---|---|
+| Euler circuits, window bound, positive-score sum and achieving the maximum (Section 3) | `Euler`, `Graph`, `UpperBound`, `Counting`, `LowerBound`, `Values` |
+| Definition 14 and Proposition 15, indexed blocks and lists of paths | `Blocks`, `Chain`, `ChainRows` |
+| Lemmas 16–18, Walecki cycles, rainbow cuts and the two lifts | `Rainbow`, `Walecki`, `OddRainbow`, `Lift`, `RainbowLift`, `TranslatedRainbow`, `SecondRainbow`, `SecondLift`, `DoubleRainbow` |
+| Orders congruent to two modulo four | `Sandved` |
+| Small cases and the unconditional Theorem 2 | `Search`, `SmallCases`, `Order2`, `MinDiscrepancy` |
+| All five printed higher-order words in Section 4.8 | `Check`, `Witnesses` |
+
+For `k ≡ 2 (mod 4)` the proof uses Sandved's direct construction, also given
+in `order2_chain.py`. This supplies that entire residue class without the
+doubling argument of Lemma 19. For `k = 3, 4`, the proof that discrepancy two
+is impossible includes completeness of the search. The five Section 4.8
+certificates check both the cyclic windows and the attained discrepancy in
+the Lean kernel, including the 243-symbol ternary word of order five.
+
+## Fixed-root sampling
+
+`ArcGraph.InTree` records one outgoing parent edge per nonroot vertex and a
+proof that following parents reaches the prescribed root. Edge identities
+distinguish parallel edges. The construction proves the two-sided
+Bidkhori–Kishore map on finite directed multigraphs with positive indegree,
+redirects the prescribed root edge to a new sink, and composes the resulting
+bijections along successive prefixes of the root.
+
+| Part of v4.2 | Proof files under `DeBruijn/` |
+|---|---|
+| Bidkhori–Kishore bijection and its two inverses (Theorem 21) | `TreeArrayRows`, `TreeDecode`, `TreeEncode`, `TreeBijection` |
+| Root redirection and de Bruijn line graphs (Lemma 22) | `RootedTree`, `TreeStage` |
+| Prefix composition, input addresses and output distribution | `TreeCoding`, `TreeSlots`, `TreeNumbering`, `TreeUniform`, `Sampling` |
+| Least-ready cursor, occurrence counters, forward and inverse array walks (Lemma 23) | `TreeArray`, `TreeCounters`, `TreeFast`, `TreeFastEquiv`, `TreeFastInverse` |
+| Numbered sampler and whole-tower cost and memory | `TreeIndexed`, `TreeDigitTable`, `TowerRows`, `TreeCost`, `TowerCost`, `FastTower`, `ForwardSampling` |
+| Executable fixtures with nonzero roots | `TreeExamples` |
+
+The executable entry point is `DeBruijn.TreeCoding.Tower.sample`. It returns the big-endian root address and a table with one optional parent letter per vertex. The build exercises the indexed sampler, the reference bijection and its inverse on the same Python fixtures.
+
+The cost model charges indexed word operations as in the paper. It bounds the
+total number of actual cursor probes, accounts for constructing the queues and
+parent tables, and sums the work over all levels. Words and roots use big-endian
+base-`k` numbering as in `uniform_tree.py`. Execution time and memory use of
+Lean's evaluator are outside this cost model.
+
+## From trees to de Bruijn sequences
+
+Corollary 24 combines the tree code with a permutation of the remaining
+`k-1` exits at each vertex. `SequenceCode.basedSequenceCode` enumerates the
+words beginning at the specified zero loop. `SequenceCode.cyclicSequenceCode`
+identifies them with cyclic words modulo rotation. The binary specialization
+`SequenceCode.binarySequenceCode` uses exactly `2^m - m - 1` bits. The BEST
+bijection and its indexed traversal are in `BestTour`. The latter performs
+one queue read and one write per edge. `SequenceCode.probability_sequence`
+gives each rotation class the same exact rational probability under independent
+uniform letters and local orders.
+
+## Proof audit and scope
+
+`DeBruijn/Audit.lean` collects the transitive axioms of the main declarations.
+It fails the build on any axiom outside `propext`, `Classical.choice` and
+`Quot.sound`, including `sorryAx` and axioms introduced by native decision
+procedures.
+
+The binary specialization of Theorem 1 is `max_discrepancy_binary`. The
+historical identification of the specific Gabrić–Sawada sequence
+`DB_max(n)` uses their external Theorem 5.3. The asymptotic remarks, empirical
+tables and the mean running time of Wilson's randomized algorithm
+(Proposition 25) are outside the three main proofs.
