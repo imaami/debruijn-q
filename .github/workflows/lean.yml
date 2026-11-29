@@ -1,0 +1,34 @@
+name: Lean
+
+on:
+  push:
+    paths:
+      - 'lean/**'
+      - '.github/workflows/lean.yml'
+  pull_request:
+    paths:
+      - 'lean/**'
+      - '.github/workflows/lean.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the Lean formalization
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      # Installs the toolchain of lean/lean-toolchain, fetches the prebuilt
+      # Mathlib and runs `lake build`. DeBruijn/Audit.lean is part of the
+      # build and fails if a main theorem depends on `sorry`, on
+      # `native_decide` or on another additional axiom.
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
