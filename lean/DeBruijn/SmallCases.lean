@@ -10,7 +10,8 @@ The finite computations of the proof of Theorem 2, each evaluated by the kernel 
   sequences of order `2` with discrepancy `2`;
 * `k = 3` and `k = 4`: no de Bruijn sequence of order `2` has discrepancy `2`, and one has
   discrepancy `3`;
-* `k = 6, 8, 9, 10`: the four lists of Section 4.7 are chains.
+* `k = 6, …, 10`: the four lists of Section 4.7 and the order-seven construction of
+  Section 4.4 are chains.
 -/
 
 namespace DeBruijn
@@ -84,6 +85,13 @@ def chain6 : List (List (Fin 6)) :=
   [[0, 1, 2, 3, 4, 5], [5, 0, 2, 1, 4, 3], [3, 0, 4, 1, 5, 2], [2, 4, 0, 3, 5, 1],
    [1, 3, 2, 0, 5, 4], [4, 2, 5, 3, 1, 0]]
 
+/-- The chain obtained by cutting the Walecki cycles at the arcs of
+`Q = (0, 2, 1, 5, 4, 3, ∞)` in Section 4.4, with `∞ = 6`. -/
+def chain7 : List (List (Fin 7)) :=
+  [[0, 2, 1, 5, 4, 3, 6], [6, 0, 5, 1, 4, 2, 3], [3, 5, 2, 0, 1, 6, 4],
+   [4, 0, 3, 1, 2, 6, 5], [5, 0, 6, 3, 2, 4, 1], [1, 3, 0, 4, 5, 6, 2],
+   [2, 5, 3, 4, 6, 1, 0]]
+
 /-- `01234567 70213546 60314275 50416372 20536174 43062571 15264073 32476510` -/
 def chain8 : List (List (Fin 8)) :=
   [[0, 1, 2, 3, 4, 5, 6, 7], [7, 0, 2, 1, 3, 5, 4, 6], [6, 0, 3, 1, 4, 2, 7, 5],
@@ -107,6 +115,8 @@ def chain10 : List (List (Fin 10)) :=
    [4, 0, 9, 6, 5, 3, 7, 1, 8, 2], [2, 6, 4, 7, 5, 8, 3, 9, 1, 0]]
 
 theorem isPathChain_chain6 : IsPathChain chain6 := by decide
+
+theorem isPathChain_chain7 : IsPathChain chain7 := by decide
 
 theorem isPathChain_chain8 : IsPathChain chain8 := by decide
 

@@ -7,9 +7,8 @@ import DeBruijn.SmallCases
 otherwise.
 
 `min_discrepancy_order_two_of_chain` is Theorem 2 for one `k`, under the hypothesis that there
-is a chain on `k` symbols if `k ≥ 6`. For `k ≤ 10` other than `7` nothing more is needed
-(`min_discrepancy_order_two_small`): these are the cases that the paper treats by machine or
-by a printed chain.
+is a chain on `k` symbols if `k ≥ 6`. For `k ≤ 10` all chains needed are certified below
+(`min_discrepancy_order_two_small`): these are the finite cases of Section 4.7 together with the first Walecki construction.
 -/
 
 namespace DeBruijn
@@ -48,14 +47,14 @@ theorem min_discrepancy_order_two_of_chain (k : ℕ) (hk : 2 ≤ k)
     obtain ⟨ps, hps⟩ := hchain h6
     exact ⟨hlow, exists_disc_two_of_chain hk hps⟩
 
-/-- **Theorem 2** for `2 ≤ k ≤ 10`, `k ≠ 7`: the cases of the proof that are a finite
-computation or a printed chain. -/
-theorem min_discrepancy_order_two_small (k : ℕ) (hk : 2 ≤ k) (hk10 : k ≤ 10) (hk7 : k ≠ 7) :
+/-- **Theorem 2** for every alphabet size from 2 through 10. -/
+theorem min_discrepancy_order_two_small (k : ℕ) (hk : 2 ≤ k) (hk10 : k ≤ 10) :
     (∀ x : CyclicWord (Fin k) (k ^ 2), x.IsDeBruijn 2 → minDisc2 k ≤ x.disc) ∧
       ∃ x : CyclicWord (Fin k) (k ^ 2), x.IsDeBruijn 2 ∧ x.disc = minDisc2 k := by
   refine min_discrepancy_order_two_of_chain k hk fun h6 => ?_
-  obtain rfl | rfl | rfl | rfl : k = 6 ∨ k = 8 ∨ k = 9 ∨ k = 10 := by omega
+  obtain rfl | rfl | rfl | rfl | rfl : k = 6 ∨ k = 7 ∨ k = 8 ∨ k = 9 ∨ k = 10 := by omega
   · exact ⟨_, isPathChain_chain6⟩
+  · exact ⟨_, isPathChain_chain7⟩
   · exact ⟨_, isPathChain_chain8⟩
   · exact ⟨_, isPathChain_chain9⟩
   · exact ⟨_, isPathChain_chain10⟩
