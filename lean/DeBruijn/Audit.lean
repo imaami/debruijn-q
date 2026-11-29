@@ -1,5 +1,7 @@
 import DeBruijn.Values
-import DeBruijn.Order2
+import DeBruijn.MinDiscrepancy
+import DeBruijn.Sampling
+import DeBruijn.Witnesses
 
 /-!
 # Audit of the axioms
@@ -28,4 +30,15 @@ elab "#assert_standard_axioms " ids:ident+ : command => do
   DeBruijn.IsPathChain.isDeBruijn
   DeBruijn.IsPathChain.disc_eq
   DeBruijn.min_discrepancy_order_two_of_chain
-  DeBruijn.min_discrepancy_order_two_small
+  DeBruijn.min_discrepancy_order_two_le_ten
+  DeBruijn.exists_pathChain
+  DeBruijn.min_discrepancy_order_two
+  DeBruijn.Witnesses.word33_spec
+  DeBruijn.Witnesses.word34_spec
+  DeBruijn.Witnesses.word35_spec
+  DeBruijn.Witnesses.word43_spec
+  DeBruijn.Witnesses.word53_spec
+  DeBruijn.Bidkhori.treeArrayEquiv
+  DeBruijn.TreeCoding.spanningTreeCode
+  DeBruijn.TreeCoding.wordProbability_independent
+  DeBruijn.fixed_root_sampling

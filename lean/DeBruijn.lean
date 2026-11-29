@@ -12,6 +12,7 @@ import DeBruijn.Chain
 import DeBruijn.Search
 import DeBruijn.SmallCases
 import DeBruijn.Order2
+import DeBruijn.TreeExamples
 import DeBruijn.Audit
 
 /-!
