@@ -1,6 +1,10 @@
-import DeBruijn.Rainbow
+module
+
+public import DeBruijn.Rainbow
 
 /-! # The Walecki cycles on `2m` residues and one extra vertex (Lemma 18) -/
+
+@[expose] public section
 
 namespace DeBruijn.Walecki
 

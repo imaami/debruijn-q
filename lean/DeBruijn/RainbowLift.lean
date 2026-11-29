@@ -1,7 +1,11 @@
-import DeBruijn.Lift
-import DeBruijn.Rainbow
+module
+
+public import DeBruijn.Lift
+public import DeBruijn.Rainbow
 
 /-! # Lifting a cut-cycle chain with a second rainbow path (Section 4.5) -/
+
+@[expose] public section
 
 namespace DeBruijn.RainbowPath
 
@@ -21,12 +25,14 @@ def finite [NeZero k] (w : RainbowPath k ℕ)
   path i := Fin.ofNat k (w.path i)
   colour := w.colour
   cut := w.cut
-  path_inj _ hi _ hj he := w.path_inj _ hi _ hj (eq_of_fin_eq (pathBound _ hi) (pathBound _ hj) he)
+  path_inj _ hi _ hj he := by
+    exact w.path_inj _ hi _ hj (eq_of_fin_eq (pathBound _ hi) (pathBound _ hj) he)
   colour_lt := w.colour_lt
   cut_lt := w.cut_lt
   colour_inj := w.colour_inj
-  cycle_inj c hc _ hi _ hj he := w.cycle_inj c hc _ hi _ hj
-    (eq_of_fin_eq (cycleBound _ hc _ hi) (cycleBound _ hc _ hj) he)
+  cycle_inj c hc _ hi _ hj he := by
+    exact w.cycle_inj c hc _ hi _ hj
+      (eq_of_fin_eq (cycleBound _ hc _ hi) (cycleBound _ hc _ hj) he)
   arc_inj c d hc hd i hi j hj h h' := by
     have wrap {a : ℕ} (ha : a < k) : cycleWrap k (a+1) < k := by
       unfold cycleWrap; split <;> omega

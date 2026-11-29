@@ -1,27 +1,30 @@
-import DeBruijn.Tour
-import Mathlib.Data.Fintype.Card
+module
+
+public import DeBruijn.Tour
+public import Mathlib.Data.Fintype.Card
+
+@[expose] public section
 
 namespace DeBruijn.Best
 
 variable {V E : Type*}
-variable [DecidableEq V] [DecidableEq E]
 
 /-- The orders in which a circuit leaves a vertex. -/
-def exits (G : ArcGraph V E) (l : List E) (v : V) := l.filter fun e => G.src e = v
+def exits [DecidableEq V] (G : ArcGraph V E) (l : List E) (v : V) := l.filter fun e => G.src e = v
 
 /-- The final item in each nonroot queue supplies its tree edge. -/
-def lastExit (r : V) (rows : V → List E) (v : V) :=
+def lastExit [DecidableEq V] (r : V) (rows : V → List E) (v : V) :=
   if v = r then none else (rows v).getLast?
 
 /-- Local orders with each nonroot tree edge placed last and the prescribed root edge first. -/
-structure IsOrder (G : ArcGraph V E) (first : E) (rows : V → List E) : Prop where
+structure IsOrder [DecidableEq V] (G : ArcGraph V E) (first : E) (rows : V → List E) : Prop where
   nodup : ∀ v, (rows v).Nodup
   mem : ∀ v e, e ∈ rows v ↔ G.src e = v
   head : (rows (G.src first)).head? = some first
   reaches : ∀ v, G.Reaches (lastExit (G.src first) rows) (G.src first) v
 
 /-- The spanning tree encoded by the last exits of the nonroot queues. -/
-def IsOrder.tree {G : ArcGraph V E} {first rows} (h : IsOrder G first rows) :
+def IsOrder.tree [DecidableEq V] {G : ArcGraph V E} {first rows} (h : IsOrder G first rows) :
     G.InTree (G.src first) where
   parent := lastExit (G.src first) rows
   atRoot := by simp [lastExit]
@@ -32,20 +35,20 @@ def IsOrder.tree {G : ArcGraph V E} {first rows} (h : IsOrder G first rows) :
     · exact ((h.mem v e).mp (List.mem_of_getLast? (by simpa [lastExit,hv] using he)))
   reaches := h.reaches
 
-private inductive Walk (G : ArcGraph V E) (root : V) : V → List E → Prop where
+inductive Walk (G : ArcGraph V E) (root : V) : V → List E → Prop where
   | nil : Walk G root root []
   | cons {e tail} : Walk G root (G.dst e) tail → Walk G root (G.src e) (e :: tail)
 
 private theorem last_of_cons {a : E} {l : List E} {e : E} (h : l.getLast? = some e) :
     (a::l).getLast? = some e := by cases l <;> simp_all
 
-private theorem tail_last {G : ArcGraph V E} {e : E} {tail : List E} {v : V} {f : E}
+private theorem tail_last [DecidableEq V] {G : ArcGraph V E} {e : E} {tail : List E} {v : V} {f : E}
     (h : (exits G tail v).getLast? = some f) : (exits G (e::tail) v).getLast? = some f := by
   by_cases he : G.src e = v
   · simpa [exits, he] using last_of_cons (a := e) h
   · simpa [exits, he] using h
 
-private theorem walk_reaches {G : ArcGraph V E} {r u : V} {l : List E} (h : Walk G r u l)
+private theorem walk_reaches [DecidableEq V] {G : ArcGraph V E} {r u : V} {l : List E} (h : Walk G r u l)
     (p : V → Option E)
     (hp : ∀ v e, v ≠ r → (exits G l v).getLast? = some e → p v = some e) :
     G.Reaches p r u ∧ ∀ f ∈ l, G.Reaches p r (G.src f) := by
@@ -73,7 +76,7 @@ private theorem walk_reaches {G : ArcGraph V E} {r u : V} {l : List E} (h : Walk
     · exact hsrc
     · exact hl _ hm
 
-private theorem walk_of_chain {G : ArcGraph V E} {r : V} (e : E) (l : List E)
+theorem walk_of_chain {G : ArcGraph V E} {r : V} (e : E) (l : List E)
     (hc : (e::l).IsChain (fun a b => G.dst a = G.src b))
     (he : ∀ f, (e::l).getLast? = some f → G.dst f = r) : Walk G r (G.src e) (e::l) := by
   induction l generalizing e with
@@ -86,13 +89,13 @@ private theorem walk_of_chain {G : ArcGraph V E} {r : V} (e : E) (l : List E)
     apply Walk.cons
     rw [hl]; exact ih f ht (fun x hx => he x (last_of_cons hx))
 
-private theorem Walk.head {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u l) :
+theorem Walk.head {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u l) :
     ∀ f, l.head? = some f → G.src f = u := by cases w <;> simp
 
 private theorem Walk.empty {G : ArcGraph V E} {r u} (w : Walk G r u []) : u = r := by
   cases w; rfl
 
-private theorem Walk.chain {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u l) :
+theorem Walk.chain {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u l) :
     l.IsChain (fun a b => G.dst a = G.src b) := by
   induction w with
   | nil => simp
@@ -101,7 +104,7 @@ private theorem Walk.chain {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u
     | nil => simp
     | cons f l => exact List.isChain_cons_cons.mpr ⟨(ht.head f (by simp)).symm, ih⟩
 
-private theorem Walk.last {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u l) :
+theorem Walk.last {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u l) :
     ∀ f, l.getLast? = some f → G.dst f = r := by
   induction w with
   | nil => simp
@@ -110,7 +113,7 @@ private theorem Walk.last {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u 
     | nil => simpa using ht.empty
     | cons f l => simpa using ih
 
-private theorem order_of_tour {G : ArcGraph V E} {first : E} {l : List E}
+theorem order_of_tour [DecidableEq V] {G : ArcGraph V E} {first : E} {l : List E}
     (h : IsTour G first l) (pos : ∀ v, ∃ e, G.src e = v) : IsOrder G first (exits G l) := by
   have hl := h.head
   cases l with
@@ -128,7 +131,7 @@ private theorem order_of_tour {G : ArcGraph V E} {first : E} {l : List E}
 
 
 /-- Consume the queue at the current vertex and move to the destination. -/
-def follow (G : ArcGraph V E) : ℕ → V → (V → List E) → List E
+def follow [DecidableEq V] (G : ArcGraph V E) : ℕ → V → (V → List E) → List E
   | 0, _, _ => []
   | n+1, u, rows => match rows u with
     | [] => []
@@ -152,7 +155,7 @@ def followTable {N : ℕ} (G : ArcGraph V E) (vc : V ≃ Fin N) :
       ⟨e :: rest.tour, rest.reads + 1, rest.writes + 1⟩
 
 /-- The bounded-index implementation reads the same tour as `follow`. -/
-theorem followTable_eq {N : ℕ} (G : ArcGraph V E) (vc : V ≃ Fin N) (n : ℕ)
+theorem followTable_eq [DecidableEq V] {N : ℕ} (G : ArcGraph V E) (vc : V ≃ Fin N) (n : ℕ)
     (u : V) (rows : V → List E) (table : Vector (List E) N)
     (h : ∀ v, table[(vc v).val] = rows v) :
     (followTable G vc n u table).tour = follow G n u rows := by
@@ -183,7 +186,9 @@ theorem followTable_counts {N : ℕ} (G : ArcGraph V E) (vc : V ≃ Fin N) (n : 
       have ⟨steps,le,limit⟩ := ih (G.dst e) (table.set (vc u).val tail)
       simpa [followTable,h,steps] using And.intro le limit
 
-private def deg (key : E → V) (S : Finset E) (v : V) := (S.filter fun e => key e = v).card
+variable [DecidableEq V] [DecidableEq E]
+
+def deg (key : E → V) (S : Finset E) (v : V) := (S.filter fun e => key e = v).card
 
 private theorem deg_erase {key : E → V} {S : Finset E} {e : E} (he : e ∈ S) (v : V) :
     deg key (S.erase e) v + (if key e = v then 1 else 0) = deg key S v := by
@@ -193,7 +198,7 @@ private theorem deg_erase {key : E → V} {S : Finset E} {e : E} (he : e ∈ S) 
   · simpa [h] using Finset.card_erase_add_one (show e ∈ S.filter (fun f => key f = v) by simp [he,h])
   · simp [h, Finset.erase_eq_of_notMem, show e ∉ S.filter (fun f => key f = v) by simp [h]]
 
-private structure Queues (G : ArcGraph V E) (root u : V) (parent : V → Option E)
+structure Queues (G : ArcGraph V E) (root u : V) (parent : V → Option E)
     (S : Finset E) (rows : V → List E) : Prop where
   nodup : ∀ v, (rows v).Nodup
   mem : ∀ v e, e ∈ rows v ↔ e ∈ S ∧ G.src e = v
@@ -276,7 +281,7 @@ private theorem Queues.pop {G : ArcGraph V E} {r u p S rows} (h : Queues G r u p
     omega
 
 
-private theorem follow_spec {G : ArcGraph V E} {r u p S rows} (h : Queues G r u p S rows) :
+theorem follow_spec {G : ArcGraph V E} {r u p S rows} (h : Queues G r u p S rows) :
     let l := follow G S.card u rows
     Walk G r u l ∧ exits G l = rows ∧ l.Nodup ∧ (∀ e, e ∈ l ↔ e ∈ S) := by
   generalize hn : S.card = n
@@ -320,7 +325,8 @@ private theorem follow_spec {G : ArcGraph V E} {r u p S rows} (h : Queues G r u 
         rw [List.mem_cons,hm]
         by_cases he : f = e <;> simp [he,hes]
 
-private theorem replay {G : ArcGraph V E} {r u} {l : List E} (h : Walk G r u l) :
+omit [DecidableEq E] in
+theorem replay {G : ArcGraph V E} {r u} {l : List E} (h : Walk G r u l) :
     follow G l.length u (exits G l) = l := by
   induction h with
   | nil => rfl

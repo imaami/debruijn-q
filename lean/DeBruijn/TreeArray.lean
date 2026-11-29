@@ -1,4 +1,6 @@
-import Std
+module
+
+public import Std
 
 /-!
 # Selecting the least ready edge in the tree-array bijection
@@ -14,6 +16,8 @@ below its scan position and never scan the same position twice (Section 5).
 by the scan on any run. The one test for the newly freed edge in `advance`
 is additional constant work per step.
 -/
+
+@[expose] public section
 
 namespace DeBruijn.TreeArray
 

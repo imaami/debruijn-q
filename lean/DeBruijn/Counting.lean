@@ -1,5 +1,7 @@
-import DeBruijn.Basic
-import Mathlib.Algebra.BigOperators.Fin
+module
+
+public import DeBruijn.Basic
+public import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # The sum of the positive scores (Lemma 7 of the paper, `lem:P`)
@@ -13,6 +15,8 @@ The proof follows the paper: a word is built symbol by symbol, a symbol changes 
 `1`, `-1` or `0`, in `1`, `1` and `k - 2` ways, and the positive part is summed against two
 binomial expansions.
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

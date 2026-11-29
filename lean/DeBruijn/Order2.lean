@@ -1,4 +1,6 @@
-import DeBruijn.SmallCases
+module
+
+public import DeBruijn.SmallCases
 
 /-!
 # Theorem 2: the least discrepancy at order 2 (Section 4 of the paper)
@@ -10,6 +12,8 @@ otherwise.
 is a chain on `k` symbols if `k ≥ 6`. For `k ≤ 10` all chains needed are certified below
 (`min_discrepancy_order_two_le_ten`): these are the finite cases of Section 4.7 together with the first Walecki construction.
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

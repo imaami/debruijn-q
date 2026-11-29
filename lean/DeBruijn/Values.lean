@@ -1,4 +1,6 @@
-import DeBruijn.LowerBound
+module
+
+public import DeBruijn.LowerBound
 
 /-!
 # Special cases and the table of `D k n` (Section 3 of the paper)
@@ -9,6 +11,8 @@ import DeBruijn.LowerBound
 * the table of the values of `D k n` for `2 ≤ k ≤ 6` and `1 ≤ n ≤ 8` that is printed at the
   beginning of Section 3.
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

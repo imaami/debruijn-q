@@ -1,10 +1,12 @@
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+module
+
+public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Data.Nat.Choose.Sum
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
 
 /-!
 # Cyclic words, de Bruijn sequences and the discrepancy
@@ -18,6 +20,8 @@ The definitions of Section 2 of the paper, and the number `D k n` of Theorem 1.
 * `CyclicWord.disc x`: the discrepancy of `x`;
 * `D k n`: the largest discrepancy of a `k`-ary de Bruijn sequence of order `n` (Theorem 1).
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

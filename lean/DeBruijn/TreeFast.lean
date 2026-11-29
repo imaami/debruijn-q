@@ -1,5 +1,7 @@
-import DeBruijn.TreeArray
-import DeBruijn.TreeCounters
+module
+
+public import DeBruijn.TreeArray
+public import DeBruijn.TreeCounters
 
 /-! # The array implementation of the forward tree-array map
 
@@ -10,6 +12,8 @@ row advances and at most one other edge becomes ready. This connects the
 least-ready cursor's amortized scan bound to every initialized tree array.
 -/
 
+@[expose] public section
+
 namespace DeBruijn.Bidkhori.Fast
 
 open DeBruijn.TreeArray
@@ -19,6 +23,7 @@ variable {V E : Type*} [Fintype V] [DecidableEq V] [LinearOrder E] {M N : ℕ}
 def ready (count : Vector ℕ M) (i : ℕ) : Bool :=
   if h : i < M then count[i] == 0 else false
 
+omit [DecidableEq V] in
 private theorem ready_iff {ec : E ≃o Fin M} {S : Finset E} {rows : Rows V E}
     {a : Vector ℕ M} (h : Rep ec S rows a) (e : E) :
     ready a (ec e).val = true ↔ e ∈ eligible S rows := by

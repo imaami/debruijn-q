@@ -1,19 +1,21 @@
-import DeBruijn.Basic
-import DeBruijn.Cyc
-import DeBruijn.Counting
-import DeBruijn.UpperBound
-import DeBruijn.Euler
-import DeBruijn.Graph
-import DeBruijn.LowerBound
-import DeBruijn.Values
-import DeBruijn.Check
-import DeBruijn.Blocks
-import DeBruijn.Chain
-import DeBruijn.Search
-import DeBruijn.SmallCases
-import DeBruijn.Order2
-import DeBruijn.TreeExamples
-import DeBruijn.Audit
+module
+
+public import DeBruijn.Basic
+public import DeBruijn.Cyc
+public import DeBruijn.Counting
+public import DeBruijn.UpperBound
+public import DeBruijn.Euler
+public import DeBruijn.Graph
+public import DeBruijn.LowerBound
+public import DeBruijn.Values
+public import DeBruijn.Check
+public import DeBruijn.Blocks
+public import DeBruijn.Chain
+public import DeBruijn.Search
+public import DeBruijn.SmallCases
+public import DeBruijn.Order2
+public import DeBruijn.TreeExamples
+public import DeBruijn.Audit
 
 /-!
 # Three open questions on de Bruijn sequences: Lean 4 formalization

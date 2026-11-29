@@ -1,5 +1,7 @@
-import DeBruijn.Chain
-import DeBruijn.Search
+module
+
+public import DeBruijn.Chain
+public import DeBruijn.Search
 
 /-!
 # Order 2: the small alphabets (Sections 4 and 4.7 of the paper)
@@ -13,6 +15,8 @@ The finite computations of the proof of Theorem 2, each evaluated by the kernel 
 * `k = 6, …, 10`: the four lists of Section 4.7 and the order-seven construction of
   Section 4.4 are chains.
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

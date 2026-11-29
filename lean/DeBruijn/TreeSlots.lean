@@ -1,5 +1,7 @@
-import DeBruijn.TreeCoding
-import DeBruijn.TreeNumbering
+module
+
+public import DeBruijn.TreeCoding
+public import DeBruijn.TreeNumbering
 
 /-!
 # The free symbols for one fixed-root tree lift
@@ -9,6 +11,8 @@ slots, except the suffix of the prescribed edge, which has `k-2`. Flattening
 these rows and appending each slot's letter to its source vertex identifies
 the free lists with a single input word.
 -/
+
+@[expose] public section
 
 namespace DeBruijn.TreeCoding
 

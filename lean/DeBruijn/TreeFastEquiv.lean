@@ -1,7 +1,11 @@
-import DeBruijn.TreeBijection
-import DeBruijn.TreeFast
+module
+
+public import DeBruijn.TreeBijection
+public import DeBruijn.TreeFast
 
 /-! # The indexed forward map computes the tree-array equivalence -/
+
+@[expose] public section
 
 namespace DeBruijn.Bidkhori.Fast
 

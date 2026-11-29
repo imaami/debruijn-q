@@ -1,5 +1,7 @@
-import DeBruijn.TreeDecode
-import Mathlib.Algebra.BigOperators.Fin
+module
+
+public import DeBruijn.TreeDecode
+public import Mathlib.Algebra.BigOperators.Fin
 
 /-! # Indexed occurrence counters for the tree-array elimination
 
@@ -7,6 +9,8 @@ A zero counter identifies a live edge with no copies in any row. When removing a
 entry, decrement only its counter; mark the consumed edge by setting its counter to one.
 Initializing the table visits each row entry once.
 -/
+
+@[expose] public section
 
 namespace DeBruijn.Bidkhori.Fast
 

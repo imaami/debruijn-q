@@ -1,6 +1,10 @@
-import DeBruijn.TreeNumbering
+module
+
+public import DeBruijn.TreeNumbering
 
 /-! # Materialized parent letters in base-`k` vertex order -/
+
+@[expose] public section
 
 namespace DeBruijn.TreeCoding.Tower
 

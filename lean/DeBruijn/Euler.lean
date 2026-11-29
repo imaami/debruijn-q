@@ -1,5 +1,7 @@
-import Mathlib.Data.List.Cycle
-import Mathlib.Tactic.Linarith
+module
+
+public import Mathlib.Data.List.Cycle
+public import Mathlib.Tactic.Linarith
 
 /-!
 # Euler circuits of a set of edges of a directed graph
@@ -16,6 +18,8 @@ orders. `cut_of_iterate` derives it from a map `φ : F → F` that sends every e
 that follows it and leads every edge to one fixed edge, which is how the paper proves
 connectedness in Lemma 10 (`lem:facts`).
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

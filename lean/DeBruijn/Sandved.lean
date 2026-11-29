@@ -1,4 +1,6 @@
-import DeBruijn.Blocks
+module
+
+public import DeBruijn.Blocks
 
 /-!
 # Sandved's chains of order `4r+2`
@@ -11,18 +13,20 @@ rows exchange the halves. This gives the square in `order2_chain.py`,
 up to relabelling. A row ends one residue ahead, in the opposite half.
 -/
 
+@[expose] public section
+
 namespace DeBruijn.Sandved
 
 -- The even and odd columns of a row.  The offset b is 0 or h.
-private def evenCol (h a b t : ℤ) : ℤ :=
+def evenCol (h a b t : ℤ) : ℤ :=
   if t ≤ a then b + a - t
   else if t = a + 1 then h - b else 2*h - b + a + 1 - t
 
-private def oddCol (h a b t : ℤ) : ℤ :=
+def oddCol (h a b t : ℤ) : ℤ :=
   if a+t+1 < h then b + a+t+1
   else if a+t+2 = 2*h then h-b else a+t+2-b
 
-private def col (h a b : ℤ) (i : ℕ) : ℤ :=
+def col (h a b : ℤ) (i : ℕ) : ℤ :=
   if i % 2 = 0 then evenCol h a b (i/2 : ℕ)
   else oddCol h a b (i/2 : ℕ)
 
@@ -71,8 +75,8 @@ private theorem edge_inj {r h a a' b b' t t' : ℤ} {o o' : Bool}
     omega
 
 -- The rows are read by increasing initial residue, alternating the copies.
-private def start (h : ℤ) (q : ℕ) : ℤ := if (q : ℤ) < h then q else (q : ℤ)-h
-private def offset (h : ℤ) (q : ℕ) : ℤ := if q%2 = 0 then 0 else h
+def start (h : ℤ) (q : ℕ) : ℤ := if (q : ℤ) < h then q else (q : ℤ)-h
+def offset (h : ℤ) (q : ℕ) : ℤ := if q%2 = 0 then 0 else h
 
 private theorem start_bounds {h : ℤ} {q : ℕ} (hq : (q : ℤ) < 2*h) :
     0 ≤ start h q ∧ start h q < h := by unfold start; split <;> omega
@@ -80,7 +84,7 @@ private theorem start_bounds {h : ℤ} {q : ℕ} (hq : (q : ℤ) < 2*h) :
 private theorem offset_cases (h : ℤ) (q : ℕ) : offset h q = 0 ∨ offset h q = h := by
   unfold offset; split <;> simp
 
-private def symbol (r q i : ℕ) : ℤ :=
+def symbol (r q i : ℕ) : ℤ :=
   col (2*(r : ℤ)+1) (start (2*(r : ℤ)+1) q) (offset (2*(r : ℤ)+1) q) i
 
 /-- Sandved's row `q`, column `i`, with both indices starting at zero. -/

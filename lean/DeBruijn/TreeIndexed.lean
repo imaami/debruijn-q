@@ -1,5 +1,7 @@
-import DeBruijn.TreeFastEquiv
-import DeBruijn.TreeNumbering
+module
+
+public import DeBruijn.TreeFastEquiv
+public import DeBruijn.TreeNumbering
 
 /-! # Running the tree-array map directly on numeric addresses
 
@@ -7,6 +9,8 @@ The elimination loop can operate entirely on numbered edges and vertices.
 It only needs the destination address of each edge. The numbering of edges
 preserves order, so the least eligible edge is preserved at every step.
 -/
+
+@[expose] public section
 
 namespace DeBruijn.Bidkhori.Fast
 
@@ -16,12 +20,12 @@ variable {V E : Type*} [Fintype V] [DecidableEq V] [LinearOrder E] {M N : ℕ}
 def numberedRows (ec : E ≃o Fin M) (vc : V ≃ Fin N) (rows : Rows V E) : Rows (Fin N) (Fin M) :=
   fun i => (rows (vc.symm i)).map (Option.map ec)
 
-private def numberedPair (ec : E ≃o Fin M) (p : E × Option E) :=
+def numberedPair (ec : E ≃o Fin M) (p : E × Option E) :=
   (ec p.1,p.2.map ec)
 
 /-- Source addresses are immaterial to running the forward elimination; each
 chosen edge pops the queue indexed by the destination address. -/
-private def dstGraph (dst : Fin M → Fin N) : ArcGraph (Fin N) (Fin M) := ⟨dst,dst⟩
+def dstGraph (dst : Fin M → Fin N) : ArcGraph (Fin N) (Fin M) := ⟨dst,dst⟩
 
 omit [Fintype V] [DecidableEq V] in
 private theorem map_walk (G : ArcGraph V E) (ec : E ≃o Fin M) (vc : V ≃ Fin N)
@@ -86,6 +90,7 @@ private theorem numbered_init [Fintype E] (ec : E ≃o Fin M) (vc : V ≃ Fin N)
   simp [he] at b
   exact b.trans a.symm
 
+omit [DecidableEq V] in
 /-- Numeric and abstract representations take exactly the same branches and perform
 the same number of scan probes, on every input (including malformed rows). -/
 theorem numbered_run [Fintype E] (G : ArcGraph V E) (ec : E ≃o Fin M) (vc : V ≃ Fin N)
@@ -116,6 +121,7 @@ private theorem numbered_lookup (ec : E ≃o Fin M) (log : List (E × Option E))
       simpa [numberedPair,logParent,List.lookup_cons,beq_eq_false_iff_ne.mpr he,
         beq_eq_false_iff_ne.mpr hn] using ih
 
+omit [DecidableEq V] in
 /-- Reading the numeric tree preserves the root, every parent and the measured probe count. -/
 theorem indexedRun_eq [Fintype E] (G : ArcGraph V E) (ec : E ≃o Fin M) (vc : V ≃ Fin N)
     (dst : Fin M → Fin N) (hd : ∀ f, dst (ec f) = vc (G.dst f)) (rows : Rows V E) :

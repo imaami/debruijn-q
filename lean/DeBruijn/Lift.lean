@@ -1,4 +1,6 @@
-import DeBruijn.Blocks
+module
+
+public import DeBruijn.Blocks
 
 /-!
 # Adding a symbol to a chain (Lemma 17)
@@ -8,6 +10,8 @@ ends with the last vertex of this row. Its edge at position `i` occurs
 at position `cut (owner i)` in row `owner i > 0`. Every positive row
 is hit. The old chain's arc uniqueness implies that these hits are unique.
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

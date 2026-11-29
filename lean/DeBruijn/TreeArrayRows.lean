@@ -1,4 +1,6 @@
-import DeBruijn.TreeDecode
+module
+
+public import DeBruijn.TreeDecode
 
 /-!
 # Tree arrays as queues of optional edges
@@ -8,18 +10,20 @@ parent function and its unique root. The preceding entries are exactly the
 free entries of the array.
 -/
 
+@[expose] public section
+
 namespace DeBruijn.Bidkhori
 
 variable {V E : Type*} [DecidableEq V] [Fintype E]
 
-private def freeRow (G : ArcGraph V E) (x : G.FreeEntries G.indegree) (v : V) : List E :=
+def freeRow (G : ArcGraph V E) (x : G.FreeEntries G.indegree) (v : V) : List E :=
   List.ofFn fun i => (x v i).val
 
 /-- Append each tree edge or root marker after its row of free entries. -/
 def arrayRows (G : ArcGraph V E) (a : G.TreeArray) : Rows V E :=
   fun v => (freeRow G a.2 v).map some ++ [a.1.2.parent v]
 
-variable {G : ArcGraph V E} [Fintype V] [LinearOrder E]
+variable {G : ArcGraph V E}
 
 theorem arrayRows_valid (positive : ∀ v, 0 < G.indegree v) (a : G.TreeArray) :
     Residual G a.1.2 Finset.univ (arrayRows G a) := by
@@ -38,7 +42,6 @@ theorem arrayRows_valid (positive : ∀ v, 0 < G.indegree v) (a : G.TreeArray) :
   · intro v
     exact Or.inr ⟨_, rfl⟩
 
-omit [Fintype V] [LinearOrder E] in
 theorem arrayRows_injective : Function.Injective (arrayRows G) := by
   rintro ⟨⟨r, T⟩, x⟩ ⟨⟨s, U⟩, y⟩ eq
   have parent : T.parent = U.parent := by
@@ -98,13 +101,13 @@ theorem exists_array_with_rows (positive : ∀ v, 0 < G.indegree v) {r : V}
   exact ⟨(⟨r, T⟩, x), eq⟩
 
 /-- Extract the nonterminal slot of a row without its edge-availability proof. -/
-private def slotValue (rows : Rows V E) (v : V) (i : ℕ) : Option E :=
+def slotValue (rows : Rows V E) (v : V) (i : ℕ) : Option E :=
   ((rows v)[i]?).join
 
-private theorem slot_array (a : G.TreeArray) (v : V) (i : Fin (G.indegree v - 1)) :
+theorem slot_array (a : G.TreeArray) (v : V) (i : Fin (G.indegree v - 1)) :
     slotValue (arrayRows G a) v i = some (a.2 v i).val := by
   have hi : i.val < ((freeRow G a.2 v).map some).length := by
-    simpa [freeRow] using i.isLt
+    simp [freeRow]
   unfold slotValue arrayRows
   rw [List.getElem?_append_left hi]
   simp [freeRow]
@@ -118,7 +121,7 @@ def readRows (r : V) (rows : Rows V E)
   have parent_eq {T : G.InTree r} {x : G.FreeEntries G.indegree}
       (eq : arrayRows G (⟨r,T⟩,x) = rows) : p = T.parent := by
     funext v
-    simp [p, ← eq, arrayRows, List.getLast?_concat]
+    simp [p, ← eq, arrayRows]
   let tree : G.InTree r :=
     { parent := p
       atRoot := by obtain ⟨T, x, eq⟩ := valid; rw [parent_eq eq]; exact T.atRoot
@@ -144,7 +147,7 @@ theorem readRows_correct (r : V) (rows : Rows V E) (valid) :
   · apply congrArg (Sigma.mk r)
     apply ArcGraph.ParentTree.ext
     funext v
-    simp [readRows, arrayRows, List.getLast?_concat]
+    simp [arrayRows]
   · funext v i
     apply Subtype.ext
     unfold readRows

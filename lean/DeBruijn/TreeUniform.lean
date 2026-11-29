@@ -1,4 +1,6 @@
-import DeBruijn.TreeCoding
+module
+
+public import DeBruijn.TreeCoding
 
 /-!
 # Uniformity of a bijective fixed-length sampler
@@ -8,6 +10,8 @@ counting measure on length-`d` words divided by `k^d`. Its mass on every
 Cartesian product of letter events factors, which identifies the source as
 independent uniform letters. A bijection takes it to the uniform law.
 -/
+
+@[expose] public section
 
 namespace DeBruijn.TreeCoding
 

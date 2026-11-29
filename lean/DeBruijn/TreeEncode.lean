@@ -1,5 +1,7 @@
-import DeBruijn.Basic
-import DeBruijn.TreeDecode
+module
+
+public import DeBruijn.Basic
+public import DeBruijn.TreeDecode
 
 /-!
 # Recovering the tree array by peeling a line-graph tree
@@ -8,6 +10,8 @@ The least remaining edge with no remaining child is determined entirely by
 the parent function of the line-graph tree. Each edge writes its parent to
 the row at its destination. This is the inverse order in Section 5.
 -/
+
+@[expose] public section
 
 namespace DeBruijn.Bidkhori
 
@@ -365,6 +369,7 @@ private theorem recovered_rows {log : List (E × Option E)} (order : ParentOrder
 
 variable [Fintype E]
 
+omit [Fintype V] in
 /-- The last entries of the inverse rows constitute an in-tree in the original graph.
 The initial row lengths are exactly the indegrees, and all free entries are outgoing edges. -/
 theorem encode_residual (T : G.LineTree r) (incoming : ∀ v, ∃ e, G.dst e = v) :

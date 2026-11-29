@@ -1,6 +1,8 @@
-import DeBruijn.TreeArrayRows
-import DeBruijn.TreeEncode
-import DeBruijn.TreeSlots
+module
+
+public import DeBruijn.TreeArrayRows
+public import DeBruijn.TreeEncode
+public import DeBruijn.TreeSlots
 
 /-!
 # The arbitrary-root spanning-tree code
@@ -11,15 +13,17 @@ the least-leaf order reconstructs those same queues. Applying the
 correspondence to the redirected graphs gives the de Bruijn tree code.
 -/
 
+@[expose] public section
+
 namespace DeBruijn.Bidkhori
 
 variable {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [LinearOrder E]
 variable {G : ArcGraph V E}
 
-private def lineRows (t : Σ f, G.LineTree f) : Rows V E :=
+def lineRows (t : Σ f, G.LineTree f) : Rows V E :=
   writeRows G (parentLog t.2 (peel t.2 Finset.univ))
 
-private theorem lineRows_injective : Function.Injective (lineRows (G := G)) := by
+theorem lineRows_injective : Function.Injective (lineRows (G := G)) := by
   rintro ⟨f, T⟩ ⟨g, U⟩ hr
   have ht := trace_encode T Finset.univ
   have hu := trace_encode U Finset.univ
@@ -43,19 +47,21 @@ private theorem lineRows_injective : Function.Injective (lineRows (G := G)) := b
   subst g
   rw [ArcGraph.ParentTree.ext hp]
 
+omit [Fintype V] [LinearOrder E] in
 private theorem incoming (positive : ∀ v, 0 < G.indegree v) (v : V) :
     ∃ e, G.dst e = v := by
   obtain ⟨e, h⟩ := Finset.card_pos.mp (positive v)
   exact ⟨e, (Finset.mem_filter.mp h).2⟩
 
-private theorem array_exists (positive : ∀ v, 0 < G.indegree v)
+omit [Fintype V] in
+theorem array_exists (positive : ∀ v, 0 < G.indegree v)
     (t : Σ f, G.LineTree f) :
     ∃ (T : G.InTree (G.dst t.1)) (x : G.FreeEntries G.indegree),
       arrayRows G (⟨G.dst t.1, T⟩,x) = lineRows t := by
   obtain ⟨base, valid⟩ := encode_residual t.2 (incoming positive)
   exact ⟨base, exists_entries_with_rows positive base _ valid⟩
 
-private theorem forward_spec (positive : ∀ v, 0 < G.indegree v) (a : G.TreeArray) :
+theorem forward_spec (positive : ∀ v, 0 < G.indegree v) (a : G.TreeArray) :
     ∃ t : (Σ f, G.LineTree f), lineRows t = arrayRows G a ∧
       runTree G Finset.univ (arrayRows G a) = some (t.1, t.2.parent) := by
   obtain ⟨e, _⟩ := incoming positive a.1.1
@@ -66,7 +72,7 @@ private theorem forward_spec (positive : ∀ v, 0 < G.indegree v) (a : G.TreeArr
   rw [← tr.eq_parentLog_peel T hp]
   exact tr.writeRows_eq
 
-private def readLine (o : Option (E × (E → Option E)))
+def readLine (o : Option (E × (E → Option E)))
     (valid : ∃ t : (Σ f, G.LineTree f), o = some (t.1, t.2.parent)) : Σ f, G.LineTree f := by
   have ok : o.isSome := by obtain ⟨_, he⟩ := valid; simp [he]
   let z := o.get ok
@@ -80,17 +86,18 @@ private def readLine (o : Option (E × (E → Option E)))
     source := by obtain ⟨T, he⟩ := tree; rw [← he]; exact fun hp => T.source hp
     reaches := by obtain ⟨T, he⟩ := tree; rw [← he]; exact T.reaches }⟩
 
+omit [Fintype V] [Fintype E] [DecidableEq V] [LinearOrder E] in
 private theorem readLine_eq (t : Σ f, G.LineTree f) (valid) :
     readLine (some (t.1, t.2.parent)) valid = t := by
   rcases t with ⟨f, T⟩
   rfl
 
-private def decodeArray (positive : ∀ v, 0 < G.indegree v) (a : G.TreeArray) :
+def decodeArray (positive : ∀ v, 0 < G.indegree v) (a : G.TreeArray) :
     Σ f, G.LineTree f :=
   readLine (runTree G Finset.univ (arrayRows G a))
     (by obtain ⟨t, _, hr⟩ := forward_spec positive a; exact ⟨t, hr⟩)
 
-private theorem decodeArray_rows (positive : ∀ v, 0 < G.indegree v) (a : G.TreeArray) :
+theorem decodeArray_rows (positive : ∀ v, 0 < G.indegree v) (a : G.TreeArray) :
     lineRows (decodeArray positive a) = arrayRows G a := by
   obtain ⟨t, hrows, hr⟩ := forward_spec positive a
   unfold decodeArray
@@ -105,7 +112,7 @@ def treeArrayEquiv (G : ArcGraph V E) (positive : ∀ v, 0 < G.indegree v) :
   toFun := decodeArray positive
   invFun t := readRows (G.dst t.1) (lineRows t) (array_exists positive t)
   left_inv a := arrayRows_injective ((readRows_correct _ _ _).trans (decodeArray_rows positive a))
-  right_inv t := lineRows_injective ((decodeArray_rows positive _).trans (readRows_correct _ _ _))
+  right_inv _ := lineRows_injective ((decodeArray_rows positive _).trans (readRows_correct _ _ _))
 
 theorem treeArrayEquiv_runTree (G : ArcGraph V E) (positive : ∀ v, 0 < G.indegree v)
     (a : G.TreeArray) : runTree G Finset.univ (arrayRows G a) =

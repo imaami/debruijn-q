@@ -1,5 +1,7 @@
-import DeBruijn.Check
-import DeBruijn.Counting
+module
+
+public import DeBruijn.Check
+public import DeBruijn.Counting
 
 /-!
 # Chains as blocks (Proposition 15 of the paper, `prop:blocks`)
@@ -15,6 +17,8 @@ and `IsBlockChain.last_inj` say that every symbol is the last symbol of exactly 
 Chains as lists of paths, which is the form of the definition in the paper, are in
 `DeBruijn/Chain.lean`.
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

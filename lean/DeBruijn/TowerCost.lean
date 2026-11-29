@@ -1,5 +1,7 @@
-import DeBruijn.TreeCost
-import DeBruijn.TreeFastEquiv
+module
+
+public import DeBruijn.TreeCost
+public import DeBruijn.TreeFastEquiv
 
 /-! # Running the fixed-root sampler through every dimension
 
@@ -8,20 +10,22 @@ redirected tree array. The charged run must emit the parent table of the next
 tree. Work and peak storage use the numbered RAM model of `TreeCost`.
 -/
 
+@[expose] public section
+
 namespace DeBruijn.TreeCoding.Tower
 open Bidkhori
 open Bidkhori.Fast
 
 variable {k j : ℕ}
 
-private abbrev Words (k j : ℕ) := Fin j → Fin k
-private abbrev Graph (k j : ℕ) := deBruijnGraph (Fin k) j
+abbrev Words (k j : ℕ) := Fin j → Fin k
+abbrev Graph (k j : ℕ) := deBruijnGraph (Fin k) j
 
 local instance wordOrd : LinearOrder (Words k j) := LinearOrder.lift' wordNumber wordNumber.injective
 
 def numbers : @OrderIso (Words k j) (Fin (k^j)) wordOrd.toLE inferInstance := ⟨wordNumber, Iff.rfl⟩
 
-private theorem positive (hk : 2 ≤ k) (r : Words k (j+1)) :
+theorem positive (hk : 2 ≤ k) (r : Words k (j+1)) :
     ∀ v, 0 < ((Graph k j).redirect r).indegree v :=
   ArcGraph.redirect_positive_indegree _ r (fun v => by rw [stage_indegree]; omega)
     (by rw [stage_indegree]; exact hk)

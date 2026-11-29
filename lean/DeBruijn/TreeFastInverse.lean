@@ -1,5 +1,7 @@
-import DeBruijn.TreeFast
-import DeBruijn.TreeBijection
+module
+
+public import DeBruijn.TreeFast
+public import DeBruijn.TreeBijection
 
 /-!
 # The inverse using child counts and the same monotone cursor
@@ -10,13 +12,15 @@ is exactly least-leaf peeling. The resulting transcript is grouped by original
 destination in one backwards pass.
 -/
 
+@[expose] public section
+
 namespace DeBruijn.Bidkhori.Fast
 
 variable {V E : Type*} [Fintype E] [LinearOrder E]
 variable {G : ArcGraph V E} {r : E} {M N : ℕ}
 
 /-- This auxiliary graph only supplies row addresses: the row of edge `e` is `e`. -/
-private def byEdge (E : Type*) : ArcGraph E E := ⟨id,id⟩
+def byEdge (E : Type*) : ArcGraph E E := ⟨id,id⟩
 
 private def childRows (T : G.LineTree r) (S : Finset E) : Rows E E :=
   fun e => if e ∈ S then [T.parent e] else []

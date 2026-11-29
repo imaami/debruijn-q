@@ -1,7 +1,11 @@
-import DeBruijn.TowerCost
-import DeBruijn.TreeDigitTable
+module
+
+public import DeBruijn.TowerCost
+public import DeBruijn.TreeDigitTable
 
 /-! # Building the stage queues directly from numbered input and parent digits -/
+
+@[expose] public section
 
 namespace DeBruijn.TreeCoding.Tower
 
@@ -9,7 +13,7 @@ open Bidkhori
 
 variable {k j : ℕ}
 
-private def appendNumber (v : Fin (k^j)) (d : Fin k) : Fin (k^(j+1)) :=
+def appendNumber (v : Fin (k^j)) (d : Fin k) : Fin (k^(j+1)) :=
   ⟨v.val*k + d.val, by
     have h := Nat.mul_le_mul_right k (Nat.succ_le_of_lt v.isLt)
     rw [Nat.succ_mul] at h
@@ -19,7 +23,7 @@ private theorem appendNumber_word (v : Fin j → Fin k) (d : Fin k) :
     appendNumber (wordNumber v) d = wordNumber (Fin.snoc v d) :=
   Fin.ext (numbered_append v d).symm
 
-private def slotAddress (hk : 2 ≤ k) (t v : Fin (k^j)) (s : Fin (rowSize k t v)) :
+def slotAddress (hk : 2 ≤ k) (t v : Fin (k^j)) (s : Fin (rowSize k t v)) :
     Fin (extra k j) :=
   ⟨rowOffset k t.val v.val + s.val, by
     rw [← numbered_slot hk t v s, ← sum_rowSize hk t]

@@ -3,11 +3,11 @@ LAKE ?= lake
 .PHONY: check cache replay
 
 check:
-	$(LAKE) build
+	$(LAKE) --wfail build
 
 # Fetch just the pinned Mathlib modules imported by this project and their dependencies.
 cache:
-	$(LAKE) exe cache get $(sort $(shell sed -n 's/^import \(Mathlib\.[[:alnum:]_.]*\)$$/\1/p' DeBruijn/*.lean))
+	$(LAKE) exe cache get $(sort $(shell sed -nE 's/^((public|meta) )*import (Mathlib\.[[:alnum:]_.]+)$$/\3/p' DeBruijn/*.lean))
 
 # Recheck project declarations in fresh checker processes. A prefix argument
 # to leanchecker would load all matching modules at once.

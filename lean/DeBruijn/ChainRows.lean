@@ -1,6 +1,10 @@
-import DeBruijn.Chain
+module
+
+public import DeBruijn.Chain
 
 /-! # From indexed rows to the paper's list of Hamiltonian paths -/
+
+@[expose] public section
 
 namespace DeBruijn
 

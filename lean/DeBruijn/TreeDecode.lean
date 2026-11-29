@@ -1,10 +1,14 @@
-import DeBruijn.RootedTree
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Finset.Max
-import Mathlib.Data.List.OfFn
+module
+
+public import DeBruijn.RootedTree
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.List.OfFn
 
 /-! # The forward tree-array elimination of Bidkhori and Kishore -/
+
+@[expose] public section
 
 namespace DeBruijn.Bidkhori
 

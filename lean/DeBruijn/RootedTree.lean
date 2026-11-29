@@ -1,6 +1,8 @@
-import Mathlib.Logic.Equiv.Basic
-import Mathlib.Data.Fintype.Basic
-import Mathlib.Data.Finset.Card
+module
+
+public import Mathlib.Logic.Equiv.Basic
+public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Data.Finset.Card
 
 /-!
 # Prescribing the root in a line graph
@@ -13,6 +15,8 @@ The graph operation in Lemma 22 of the paper redirects one edge to a fresh
 sink. We give the two tree equivalences in the proof, including the case when
 the redirected edge was a loop.
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 
@@ -91,7 +95,7 @@ theorem redirect_forced (T : (G.redirect edge).InTree none) :
 
 variable [DecidableEq V]
 
-private def extendParent (p : V → Option E) : Option V → Option E
+def extendParent (p : V → Option E) : Option V → Option E
   | none => none
   | some v => if v = G.src edge then some edge else p v
 
@@ -127,7 +131,7 @@ def extendTree (T : G.InTree (G.src edge)) : (G.redirect edge).InTree none where
           exact .step (by simpa [extendParent, hx] using hp) (by rw [redirect_miss G edge hf]; exact ih)
       exact aux (T.reaches v)
 
-private def restrictParent (q : Option V → Option E) (v : V) : Option E :=
+def restrictParent (q : Option V → Option E) (v : V) : Option E :=
   if v = G.src edge then none else q (some v)
 
 /-- Delete the unique edge into the new sink, making its source the root. -/
@@ -231,8 +235,8 @@ theorem indegree_redirect_old (v : V) :
     by_cases hf : f = edge <;> simp [redirect, hf]
   rw [h]
   by_cases hv : v = G.dst edge
-  · rw [if_pos hv, Finset.card_erase_of_mem (by simp [hv])]
-  · rw [if_neg hv, Finset.erase_eq_of_notMem (by simpa using Ne.symm hv), Nat.sub_zero]
+  · rw [ite_eq_left hv, Finset.card_erase_of_mem (by simp [hv])]
+  · rw [ite_eq_right hv, Finset.erase_eq_of_notMem (by simpa using Ne.symm hv), Nat.sub_zero]
 
 end degrees
 
@@ -291,7 +295,7 @@ theorem redirect_positive_indegree (all : ∀ v, 0 < G.indegree v)
   | some v =>
     rw [indegree_redirect_old]
     by_cases h : v = G.dst edge
-    · rw [if_pos h, h]
+    · rw [ite_eq_left h, h]
       omega
     · simpa [h] using all v
 

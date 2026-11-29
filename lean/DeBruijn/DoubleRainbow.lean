@@ -1,8 +1,12 @@
-import DeBruijn.TranslatedRainbow
-import DeBruijn.SecondRainbow
-import DeBruijn.SecondLift
+module
+
+public import DeBruijn.TranslatedRainbow
+public import DeBruijn.SecondRainbow
+public import DeBruijn.SecondLift
 
 /-! # The second lift, to orders congruent to one modulo four (Section 4.5) -/
+
+@[expose] public section
 
 namespace DeBruijn.Walecki
 

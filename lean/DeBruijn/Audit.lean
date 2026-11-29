@@ -1,10 +1,14 @@
-import DeBruijn.Values
-import DeBruijn.MinDiscrepancy
-import DeBruijn.Sampling
-import DeBruijn.ForwardSampling
-import DeBruijn.TreeFastInverse
-import DeBruijn.Witnesses
-import DeBruijn.SequenceOrders
+module
+
+public import DeBruijn.Values
+public import DeBruijn.MinDiscrepancy
+public import DeBruijn.Sampling
+public import DeBruijn.ForwardSampling
+public import DeBruijn.TreeFastInverse
+public import DeBruijn.Witnesses
+public import DeBruijn.SequenceOrders
+public meta import Lean.Util.CollectAxioms
+public meta import Lean.Elab.Command
 
 /-!
 # Audit of the axioms
@@ -13,6 +17,8 @@ import DeBruijn.SequenceOrders
 the three standard axioms of Lean and Mathlib. This excludes `sorry`, which is the axiom
 `sorryAx`, and `native_decide`, which adds an axiom for every use.
 -/
+
+public section
 
 open Lean Elab Command in
 /-- `#assert_standard_axioms c₁ c₂ …` fails if one of the constants depends on an axiom other

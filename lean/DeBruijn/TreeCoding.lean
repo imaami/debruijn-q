@@ -1,6 +1,8 @@
-import DeBruijn.Basic
-import DeBruijn.TreeStage
-import Mathlib.Logic.Equiv.Fin.Basic
+module
+
+public import DeBruijn.Basic
+public import DeBruijn.TreeStage
+public import Mathlib.Logic.Equiv.Fin.Basic
 
 /-! # Input length and composition of the fixed-root codes of Section 5
 
@@ -8,6 +10,8 @@ A lift from dimension `j` to `j+1` reads `(k-1)k^j-1` symbols. The lengths
 telescope, so the composite map can split its input word at the exact place
 where the preceding lift ended. The step bijections are explicit parameters.
 -/
+
+@[expose] public section
 
 namespace DeBruijn.TreeCoding
 

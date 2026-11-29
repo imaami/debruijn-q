@@ -1,9 +1,13 @@
-import DeBruijn.ChainRows
-import DeBruijn.DoubleRainbow
-import DeBruijn.Order2
-import DeBruijn.Sandved
+module
+
+public import DeBruijn.ChainRows
+public import DeBruijn.DoubleRainbow
+public import DeBruijn.Order2
+public import DeBruijn.Sandved
 
 /-! # Existence of chains for every order at least six and Theorem 2 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

@@ -1,5 +1,7 @@
-import DeBruijn.FastTower
-import DeBruijn.Sampling
+module
+
+public import DeBruijn.FastTower
+public import DeBruijn.Sampling
 
 /-! # The numbered sampler, its output distribution, and its resource bounds
 
@@ -7,6 +9,8 @@ import DeBruijn.Sampling
 before accounting for its other table passes. It uses the same numeric stage,
 prefix addresses and slices of the original input as `sample`.
 -/
+
+@[expose] public section
 
 namespace DeBruijn.TreeCoding.Tower
 
@@ -17,7 +21,7 @@ variable {k j : ℕ}
 
 /-- Work and live storage observed while running the numbered sampler. The result
 also contains the materialized parent digits, in exactly the order of `sample`. -/
-private def profilePrefix (hk : 2 ≤ k) {d : ℕ} (w : Fin d → Fin k) :
+def profilePrefix (hk : 2 ≤ k) {d : ℕ} (w : Fin d → Fin k) :
     (m : ℕ) → (budget k m ≤ d) → Fin (k^m) →
       Option ((Fin (k^m) × DigitTable k m) × (ℕ × ℕ))
   | 0, _, r => some ((r, Vector.replicate _ none), 0, 0)

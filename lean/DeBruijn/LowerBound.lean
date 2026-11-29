@@ -1,5 +1,7 @@
-import DeBruijn.Graph
-import DeBruijn.UpperBound
+module
+
+public import DeBruijn.Graph
+public import DeBruijn.UpperBound
 
 /-!
 # The lower bound (Section 3.4 of the paper) and Theorem 1
@@ -11,6 +13,8 @@ factor that has `D k n` more symbols `a` than symbols `c`. Here `h = ⌊n/2⌋`.
 
 `max_discrepancy` is Theorem 1 (`thm:max`).
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

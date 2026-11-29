@@ -1,26 +1,30 @@
-import DeBruijn.BestTour
-import DeBruijn.TreeBijection
-import DeBruijn.SequenceCode
-import Mathlib.Data.List.NodupEquivFin
-import Mathlib.Data.Fintype.Perm
+module
+
+public import DeBruijn.BestTour
+public import DeBruijn.TreeBijection
+public import DeBruijn.SequenceCode
+public import Mathlib.Data.List.NodupEquivFin
+public import Mathlib.Data.Fintype.Perm
 
 /-! # Tree codes and independent local orders for Corollary 24 -/
+
+@[expose] public section
 
 namespace DeBruijn.SequenceCode
 
 variable {V E : Type*} [DecidableEq V] [DecidableEq E]
 
-private abbrev LocalList (P : E → Prop) :=
+abbrev LocalList (P : E → Prop) :=
   {l : List E // l.Nodup ∧ ∀ e, e ∈ l ↔ P e}
 
-private def listEnum {P : E → Prop} (l : LocalList P) : Fin l.val.length ≃ {e // P e} :=
+def listEnum {P : E → Prop} (l : LocalList P) : Fin l.val.length ≃ {e // P e} :=
   (l.property.1.getEquiv l.val).trans (Equiv.subtypeEquivRight l.property.2)
 
-private theorem listLen {P : E → Prop} {d : ℕ} (b : Fin d ≃ {e // P e}) (l : LocalList P) :
+theorem listLen {P : E → Prop} {d : ℕ} (b : Fin d ≃ {e // P e}) (l : LocalList P) :
     l.val.length = d := by
   simpa using Fintype.card_congr ((listEnum l).trans b.symm)
 
-private def enumerate {P : E → Prop} {d : ℕ} (b : Fin d ≃ {e // P e})
+def enumerate {P : E → Prop} {d : ℕ} (b : Fin d ≃ {e // P e})
     (p : Equiv.Perm (Fin d)) : LocalList P := by
   refine ⟨List.ofFn (fun i => (b (p i)).val), List.nodup_ofFn_ofInjective ?_, ?_⟩
   · exact Subtype.val_injective.comp (b.injective.comp p.injective)
@@ -32,7 +36,7 @@ private def enumerate {P : E → Prop} {d : ℕ} (b : Fin d ≃ {e // P e})
     · intro he
       exact ⟨p.symm (b.symm ⟨e,he⟩), by simp⟩
 
-private def localEquiv {P : E → Prop} {d : ℕ} (b : Fin d ≃ {e // P e}) :
+def localEquiv {P : E → Prop} {d : ℕ} (b : Fin d ≃ {e // P e}) :
     Equiv.Perm (Fin d) ≃ LocalList P where
   toFun := enumerate b
   invFun l := ((finCongr (listLen b l).symm).trans (listEnum l)).trans b.symm
@@ -51,7 +55,7 @@ private def localEquiv {P : E → Prop} {d : ℕ} (b : Fin d ≃ {e // P e}) :
       simp only [enumerate, List.getElem_ofFn, Equiv.trans_apply, Equiv.apply_symm_apply]
       rfl
 
-private def distinguished {G : ArcGraph V E} {f : E} (T : G.InTree (G.src f)) (v : V) : E :=
+def distinguished {G : ArcGraph V E} {f : E} (T : G.InTree (G.src f)) (v : V) : E :=
   (T.parent v).getD f
 
 omit [DecidableEq V] [DecidableEq E] in
@@ -65,34 +69,34 @@ private theorem parent_nonroot {G : ArcGraph V E} {f : E} (T : G.InTree (G.src f
   | some e => simp [distinguished,hp]
 
 omit [DecidableEq V] [DecidableEq E] in
-private theorem src_distinguished {G : ArcGraph V E} {f : E} (T : G.InTree (G.src f)) (v : V) :
+theorem src_distinguished {G : ArcGraph V E} {f : E} (T : G.InTree (G.src f)) (v : V) :
     G.src (distinguished T v) = v := by
   by_cases hv : v = G.src f
   · simp [hv,distinguished,T.atRoot]
   · exact T.source (parent_nonroot T hv)
 
-private def insertFixed (atRoot : Bool) (e : E) (free : List E) : List E :=
+def insertFixed (atRoot : Bool) (e : E) (free : List E) : List E :=
   if atRoot then e :: free else free ++ [e]
 
-private def stripFixed (atRoot : Bool) (l : List E) : List E :=
+def stripFixed (atRoot : Bool) (l : List E) : List E :=
   if atRoot then l.tail else l.dropLast
 
 omit [DecidableEq E] in
-private theorem strip_insert (b : Bool) (e : E) (l : List E) :
+theorem strip_insert (b : Bool) (e : E) (l : List E) :
     stripFixed b (insertFixed b e l) = l := by cases b <;> simp [stripFixed,insertFixed]
 
 variable {G : ArcGraph V E} {f : E} {d : ℕ}
 
-private abbrev Basis (G : ArcGraph V E) (d : ℕ) :=
+abbrev Basis (G : ArcGraph V E) (d : ℕ) :=
   ∀ (v : V) (e : E), G.src e = v → Fin d ≃ {g : E // G.src g = v ∧ g ≠ e}
 
-private def fullRows (b : Basis G d) (T : G.InTree (G.src f)) (p : V → Equiv.Perm (Fin d))
+def fullRows (b : Basis G d) (T : G.InTree (G.src f)) (p : V → Equiv.Perm (Fin d))
     (v : V) : List E :=
   insertFixed (decide (v = G.src f)) (distinguished T v)
     (enumerate (b v _ (src_distinguished T v)) (p v)).val
 
 omit [DecidableEq E] in
-private theorem full_last (b : Basis G d) (T : G.InTree (G.src f)) (p : V → Equiv.Perm (Fin d)) :
+theorem full_last (b : Basis G d) (T : G.InTree (G.src f)) (p : V → Equiv.Perm (Fin d)) :
     Best.lastExit (G.src f) (fullRows b T p) = T.parent := by
   funext v
   by_cases hv : v = G.src f
@@ -101,7 +105,7 @@ private theorem full_last (b : Basis G d) (T : G.InTree (G.src f)) (p : V → Eq
     simp [Best.lastExit,hv,fullRows,insertFixed]
 
 omit [DecidableEq E] in
-private theorem full_valid (b : Basis G d) (T : G.InTree (G.src f)) (p : V → Equiv.Perm (Fin d)) :
+theorem full_valid (b : Basis G d) (T : G.InTree (G.src f)) (p : V → Equiv.Perm (Fin d)) :
     Best.IsOrder G f (fullRows b T p) := by
   have perm v := (enumerate (b v _ (src_distinguished T v)) (p v)).property
   constructor
@@ -123,7 +127,7 @@ private theorem full_valid (b : Basis G d) (T : G.InTree (G.src f)) (p : V → E
     exact T.reaches
 
 omit [DecidableEq E] in
-private theorem shape {rows : V → List E} (h : Best.IsOrder G f rows) (v : V) :
+theorem shape {rows : V → List E} (h : Best.IsOrder G f rows) (v : V) :
     ∃ l, rows v = insertFixed (decide (v = G.src f)) (distinguished h.tree v) l := by
   by_cases hv : v = G.src f
   · subst v
@@ -133,7 +137,7 @@ private theorem shape {rows : V → List E} (h : Best.IsOrder G f rows) (v : V) 
     rw [Best.lastExit, ite_eq_right hv] at hp
     simpa [hv,insertFixed] using List.getLast?_eq_some_iff.mp hp
 
-private def freeOf {rows : V → List E} (h : Best.IsOrder G f rows) (v : V) :
+def freeOf {rows : V → List E} (h : Best.IsOrder G f rows) (v : V) :
     LocalList (fun e => G.src e = v ∧ e ≠ distinguished h.tree v) := by
   refine ⟨stripFixed (decide (v = G.src f)) (rows v), ?_⟩
   obtain ⟨l, he⟩ := shape h v
@@ -153,11 +157,11 @@ private def freeOf {rows : V → List E} (h : Best.IsOrder G f rows) (v : V) :
     by_cases hv : v = G.src f <;> simpa [insertFixed,hv,or_comm] using mem e
   grind
 
-private def pack (b : Basis G d) (x : G.InTree (G.src f) × (V → Equiv.Perm (Fin d))) :
+def pack (b : Basis G d) (x : G.InTree (G.src f) × (V → Equiv.Perm (Fin d))) :
     {rows // Best.IsOrder G f rows} :=
   ⟨fullRows b x.1 x.2, full_valid b x.1 x.2⟩
 
-private theorem pack_inj (b : Basis G d) : Function.Injective (pack (f := f) b) := by
+theorem pack_inj (b : Basis G d) : Function.Injective (pack (f := f) b) := by
   rintro ⟨T,p⟩ ⟨U,q⟩ h
   have eq : fullRows b T p = fullRows b U q := congrArg Subtype.val h
   have hT : T = U := ArcGraph.ParentTree.ext
@@ -173,12 +177,12 @@ private theorem pack_inj (b : Basis G d) : Function.Injective (pack (f := f) b) 
     simpa only [fullRows, strip_insert] using this
   rw [pq]
 
-private def unpack (b : Basis G d) (q : {rows // Best.IsOrder G f rows}) :
+def unpack (b : Basis G d) (q : {rows // Best.IsOrder G f rows}) :
     G.InTree (G.src f) × (V → Equiv.Perm (Fin d)) :=
   ⟨q.property.tree, fun v =>
     (localEquiv (b v _ (src_distinguished q.property.tree v))).symm (freeOf q.property v)⟩
 
-private theorem pack_unpack (b : Basis G d) (q : {rows // Best.IsOrder G f rows}) :
+theorem pack_unpack (b : Basis G d) (q : {rows // Best.IsOrder G f rows}) :
     pack b (unpack b q) = q := by
   apply Subtype.ext
   funext v
@@ -192,14 +196,14 @@ private theorem pack_unpack (b : Basis G d) (q : {rows // Best.IsOrder G f rows}
   rw [hl,strip_insert]
   rfl
 
-private def treeOrders (G : ArcGraph V E) (f : E) (b : Basis G d) :
+def treeOrders (G : ArcGraph V E) (f : E) (b : Basis G d) :
     (G.InTree (G.src f) × (V → Equiv.Perm (Fin d))) ≃ {rows // Best.IsOrder G f rows} where
   toFun := pack b
   invFun := unpack b
   left_inv x := pack_inj b (pack_unpack b (pack b x))
   right_inv := pack_unpack b
 
-private def letterBasis (d m : ℕ) : Basis (deBruijnGraph (Fin (d+1)) m) d := by
+def letterBasis (d m : ℕ) : Basis (deBruijnGraph (Fin (d+1)) m) d := by
   intro v e he
   let outgoing := stageOutgoingEquiv v
   let z : {g : Fin (m+1) → Fin (d+1) // Fin.init g = v} := ⟨e,he⟩

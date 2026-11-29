@@ -1,4 +1,7 @@
+module
+
 import DeBruijn.FastTower
+meta import DeBruijn.FastTower
 
 /-!
 # Reference sampler cross-checks

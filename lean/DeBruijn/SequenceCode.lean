@@ -1,7 +1,9 @@
-import DeBruijn.Tour
-import DeBruijn.Graph
-import DeBruijn.TreeStage
-import Mathlib.Data.List.FinRange
+module
+
+public import DeBruijn.Tour
+public import DeBruijn.Graph
+public import DeBruijn.TreeStage
+public import Mathlib.Data.List.FinRange
 
 /-!
 # Based de Bruijn words and rotation classes
@@ -10,6 +12,8 @@ The tour whose first edge is the all-zero loop gives the unique rotation whose
 first window is zero. We use the first position of each edge window as its
 index. This shifts the usual sequence of last-edge labels by the vertex length.
 -/
+
+@[expose] public section
 
 namespace DeBruijn.SequenceCode
 
@@ -36,7 +40,7 @@ def rotation (α : Type*) (N n : ℕ) : Setoid (Word α N n) where
       rintro x y z ⟨p, hp⟩ ⟨q, hq⟩
       exact ⟨p + q, fun i => by rw [hq,hp,add_assoc]⟩ }
 
-private def shift (x : Word α N n) (p : ZMod N) : Word α N n :=
+def shift (x : Word α N n) (p : ZMod N) : Word α N n :=
   ⟨fun i => x.val (p+i), by
     intro w
     obtain ⟨i,hi,hu⟩ := x.property w
@@ -45,15 +49,15 @@ private def shift (x : Word α N n) (p : ZMod N) : Word α N n :=
     · have e := hu (p+z) (fun t => by simpa [add_assoc] using hz t)
       rw [← e]; ring⟩
 
-private noncomputable def base (a : Fin n → α) (x : Word α N n) : Based a N :=
+noncomputable def base (a : Fin n → α) (x : Word α N n) : Based a N :=
   let p := (x.property a).exists.choose
   ⟨shift x p, funext fun t => by
     simpa [window,shift] using (x.property a).exists.choose_spec t⟩
 
-private theorem related_base (a : Fin n → α) (x : Word α N n) :
+theorem related_base (a : Fin n → α) (x : Word α N n) :
     (rotation α N n).r x (base a x).val := ⟨_, fun _ => rfl⟩
 
-private theorem based_unique {a : Fin n → α} (x y : Based a N)
+theorem based_unique {a : Fin n → α} (x y : Based a N)
     (h : (rotation α N n).r x.val y.val) : x = y := by
   obtain ⟨p,hp⟩ := h
   have hx : ∀ t : Fin n, x.val.val (0 + (t.val : ZMod N)) = a t := congrFun x.property
@@ -85,10 +89,10 @@ private theorem window_link (x : CyclicWord α N) (i : ZMod N) :
 
 /-- The labels read by the usual walk are shifted back by `m` to align the
 first edge with the beginning of the length-`m+1` window. -/
-private def read (e : ZMod N → (Fin (m+1) → α)) : CyclicWord α N :=
+def read (e : ZMod N → (Fin (m+1) → α)) : CyclicWord α N :=
   fun i => e (i-m) (Fin.last m)
 
-private theorem window_read (e : ZMod N → (Fin (m+1) → α))
+theorem window_read (e : ZMod N → (Fin (m+1) → α))
     (he : ∀ i, Fin.tail (e i) = Fin.init (e (i+1))) (i : ZMod N) :
     window (read e) i = e i := by
   funext s
@@ -99,12 +103,12 @@ private theorem window_read (e : ZMod N → (Fin (m+1) → α))
   congr 2
   ring
 
-private def windows (x : CyclicWord α N) (n : ℕ) : List (Fin n → α) :=
+def windows (x : CyclicWord α N) (n : ℕ) : List (Fin n → α) :=
   List.ofFn fun i : Fin N => window x (i.val : ZMod N)
 
 variable [NeZero N]
 
-private theorem windows_isTour {a : Fin (m+1) → α} (x : Based a N) :
+theorem windows_isTour {a : Fin (m+1) → α} (x : Based a N) :
     Best.IsTour (deBruijnGraph α m) a (windows x.val.val (m+1)) := by
   let w := x.val.val
   have pos : 0 < N := Nat.pos_of_ne_zero (NeZero.ne N)
@@ -136,7 +140,7 @@ private theorem windows_isTour {a : Fin (m+1) → α} (x : Based a N) :
 variable [Fintype α] [DecidableEq α]
 
 omit [NeZero N] in
-private theorem tourLength {a : Fin (m+1) → α} {l : List (Fin (m+1) → α)}
+theorem tourLength {a : Fin (m+1) → α} {l : List (Fin (m+1) → α)}
     (t : Best.IsTour (deBruijnGraph α m) a l) (hN : N = Fintype.card α ^ (m+1)) :
     l.length = N := by
   have h : l.toFinset = Finset.univ := by ext; simp [t.all]
@@ -144,7 +148,7 @@ private theorem tourLength {a : Fin (m+1) → α} {l : List (Fin (m+1) → α)}
     Fintype.card_fun, Fintype.card_fin, hN]
 
 omit [Fintype α] [DecidableEq α] in
-private theorem tourLink {a : Fin (m+1) → α} {l : List (Fin (m+1) → α)}
+theorem tourLink {a : Fin (m+1) → α} {l : List (Fin (m+1) → α)}
     (t : Best.IsTour (deBruijnGraph α m) a l) (hl : l.length = N) :
     ∀ i, Fin.tail (cyc l hl i) = Fin.init (cyc l hl (i+1)) := by
   refine cyc_link (R := fun e f => (deBruijnGraph α m).dst e = (deBruijnGraph α m).src f) l hl t.chain (fun hn => ?_)
@@ -152,7 +156,7 @@ private theorem tourLink {a : Fin (m+1) → α} {l : List (Fin (m+1) → α)}
   rw [hhead]
   exact t.close _ (List.getLast?_eq_some_getLast hn)
 
-private def fromTour {a : Fin (m+1) → α} {l : List (Fin (m+1) → α)}
+def fromTour {a : Fin (m+1) → α} {l : List (Fin (m+1) → α)}
     (t : Best.IsTour (deBruijnGraph α m) a l) (hN : N = Fintype.card α ^ (m+1)) : Based a N := by
   let hl := tourLength t hN
   let e := cyc l hl
@@ -169,7 +173,7 @@ private def fromTour {a : Fin (m+1) → α} {l : List (Fin (m+1) → α)}
     rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hp] at head
     exact (by simpa [e,cyc] using Option.some.inj head)
 
-private theorem fromTour_window {a : Fin (m+1) → α} {l : List (Fin (m+1) → α)}
+theorem fromTour_window {a : Fin (m+1) → α} {l : List (Fin (m+1) → α)}
     (t : Best.IsTour (deBruijnGraph α m) a l) (hN : N = Fintype.card α ^ (m+1)) (i : ZMod N) :
     window (fromTour t hN).val.val i = cyc l (tourLength t hN) i :=
   window_read _ (tourLink t _) i

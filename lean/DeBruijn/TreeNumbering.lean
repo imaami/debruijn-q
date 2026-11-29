@@ -1,5 +1,7 @@
-import DeBruijn.TreeStage
-import Mathlib.Algebra.BigOperators.Fin
+module
+
+public import DeBruijn.TreeStage
+public import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Word addresses used by the tree sampler
@@ -8,6 +10,8 @@ The first symbol is the most significant digit, matching `tower_root` in
 `uniform_tree.py`. Once the current vertex count is known, splitting,
 extending or redirecting a word takes a fixed number of arithmetic operations.
 -/
+
+@[expose] public section
 
 namespace DeBruijn.TreeCoding
 

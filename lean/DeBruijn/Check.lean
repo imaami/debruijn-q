@@ -1,4 +1,6 @@
-import DeBruijn.Cyc
+module
+
+public import DeBruijn.Cyc
 
 /-!
 # Tests for explicit sequences
@@ -15,6 +17,8 @@ This file has what is needed to check a de Bruijn sequence that is given as a li
   can evaluate. The second one is the linear scan of the program `dbcheck.py`: it follows
   the running difference of the numbers of two symbols twice around the word.
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

@@ -1,5 +1,7 @@
-import DeBruijn.TreeFast
-import DeBruijn.TreeArrayRows
+module
+
+public import DeBruijn.TreeFast
+public import DeBruijn.TreeArrayRows
 
 /-! # Resource bounds for an initialized stage
 
@@ -10,6 +12,8 @@ arithmetic expressions are proved in `TreeNumbering` and `TreeSlots`.
 The bounds count the logical tables and their contents in this model;
 they do not model the Lean VM's allocator or execution time.
 -/
+
+@[expose] public section
 
 namespace DeBruijn.Bidkhori.Fast
 

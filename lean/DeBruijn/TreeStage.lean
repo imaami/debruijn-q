@@ -1,5 +1,7 @@
-import DeBruijn.RootedTree
-import Mathlib.Data.Fin.Tuple.Basic
+module
+
+public import DeBruijn.RootedTree
+public import Mathlib.Data.Fin.Tuple.Basic
 
 /-!
 # Successive de Bruijn graphs
@@ -9,6 +11,8 @@ enumerates all outgoing or incoming edges. A word of length `m + 2` uniquely
 joins a compatible pair of edges of `Gₘ`. These identifications transport
 fixed-root spanning in-trees in both directions, including at stage zero.
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

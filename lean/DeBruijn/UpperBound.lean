@@ -1,4 +1,6 @@
-import DeBruijn.Counting
+module
+
+public import DeBruijn.Counting
 
 /-!
 # The upper bound (Section 3.2 and 3.3 of the paper)
@@ -15,6 +17,8 @@ The potential `Φ` of the paper appears here as
 `T j = ∑_{t < n} (S (j + L) - S (j + t))`, where `S` is the sequence of the partial sums of
 the weights and `L = ⌊(n-1)/2⌋`; this is `Φ(U_j)` written with partial sums.
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

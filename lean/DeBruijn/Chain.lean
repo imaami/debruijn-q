@@ -1,4 +1,6 @@
-import DeBruijn.Blocks
+module
+
+public import DeBruijn.Blocks
 
 /-!
 # Chains (Section 4.1 of the paper)
@@ -12,6 +14,8 @@ as many arcs together as there are arcs.
 `IsPathChain.isDeBruijn` and `IsPathChain.disc_eq` are Proposition 15 (`prop:blocks`) for the
 cyclic word `P_0 P_1 ⋯ P_{k-1}`, which is `cyc ps.flatten _`.
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

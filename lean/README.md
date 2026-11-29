@@ -23,9 +23,10 @@ make -C lean check
 
 The first command downloads the precompiled Mathlib modules used by the project.
 The second runs the default Lake target, including the axiom audit and the
-sampler examples. It also works without the cache, at the cost of compiling
-the dependencies locally. Elan reads the Lean version from `lean-toolchain`,
-and Lake reads dependency revisions from `lake-manifest.json`.
+sampler examples, and fails on any build warning. It also works without the
+cache, at the cost of compiling the dependencies locally. Elan reads the Lean
+version from `lean-toolchain`, and Lake reads dependency revisions from
+`lake-manifest.json`.
 
 The **Lean** GitHub Actions workflow runs the same commands on Ubuntu for
 pushes and pull requests touching the project. It also declares

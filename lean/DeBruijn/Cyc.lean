@@ -1,4 +1,6 @@
-import DeBruijn.Basic
+module
+
+public import DeBruijn.Basic
 
 /-!
 # Lists as cyclic words
@@ -7,6 +9,8 @@ import DeBruijn.Basic
 It is used for Euler circuits, which are lists of edges, and for the explicit sequences of
 Section 4 of the paper.
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

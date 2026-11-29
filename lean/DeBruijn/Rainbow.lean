@@ -1,6 +1,10 @@
-import DeBruijn.Blocks
+module
+
+public import DeBruijn.Blocks
 
 /-! # Cutting a rainbow path from a Hamiltonian cycle decomposition (Lemma 16) -/
+
+@[expose] public section
 
 namespace DeBruijn
 

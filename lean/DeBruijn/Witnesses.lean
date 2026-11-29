@@ -1,4 +1,6 @@
-import DeBruijn.Check
+module
+
+public import DeBruijn.Check
 
 /-! # The five minimum-discrepancy words printed in Section 4.8
 
@@ -7,11 +9,14 @@ check all cyclic windows and the range of the prefix sums for every symbol pair.
 The lower bound is the occurrence of a constant window of length `n`.
 -/
 
+@[expose] public section
+
 namespace DeBruijn.Witnesses
 
 set_option maxRecDepth 8192
 
-private def digits (k : ℕ) [NeZero k] (s : String) : List (Fin k) :=
+/-- Read each decimal digit of a printed witness as one alphabet symbol. -/
+def digits (k : ℕ) [NeZero k] (s : String) : List (Fin k) :=
   s.toList.map fun c => Fin.ofNat k (c.toNat - '0'.toNat)
 
 private theorem check {k n : ℕ} [NeZero (k ^ n)] (hk : 2 ≤ k)

@@ -1,8 +1,12 @@
-import DeBruijn.Euler
-import DeBruijn.RootedTree
-import Mathlib.Data.Finset.Card
+module
+
+public import DeBruijn.Euler
+public import DeBruijn.RootedTree
+public import Mathlib.Data.Finset.Card
 
 /-! # The last-exit correspondence for a prescribed first edge -/
+
+@[expose] public section
 
 namespace DeBruijn.Best
 

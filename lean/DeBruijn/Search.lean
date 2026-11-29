@@ -1,4 +1,6 @@
-import DeBruijn.Check
+module
+
+public import DeBruijn.Check
 
 /-!
 # A search for de Bruijn sequences of order 2 with discrepancy 2
@@ -15,6 +17,8 @@ it has more than two more symbols `b` than symbols `c`, where `b` is its last sy
 as well. `not_exists_disc_le_two` says: if this search finds nothing, there is no sequence.
 The search itself is evaluated by `decide` in `DeBruijn/SmallCases.lean`.
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

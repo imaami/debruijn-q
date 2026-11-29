@@ -1,7 +1,11 @@
-import DeBruijn.OddRainbow
-import DeBruijn.RainbowLift
+module
+
+public import DeBruijn.OddRainbow
+public import DeBruijn.RainbowLift
 
 /-! # The first lift, to orders divisible by four (Section 4.5) -/
+
+@[expose] public section
 
 namespace DeBruijn.Walecki
 
@@ -13,12 +17,12 @@ theorem translate_le {t x : ℕ} (ht : 2 ≤ t) (hx : x ≤ 4*t+2) : translate t
   unfold translate cycleWrap
   split_ifs <;> omega
 
-private theorem translate_inj {t x y : ℕ} (ht : 2 ≤ t) (hx : x ≤ 4*t+2)
+theorem translate_inj {t x y : ℕ} (ht : 2 ≤ t) (hx : x ≤ 4*t+2)
     (hy : y ≤ 4*t+2) (h : translate t x = translate t y) : x = y := by
   unfold translate cycleWrap at h
   split_ifs at h <;> omega
 
-private theorem translate_cycle {t c p : ℕ} (ht : 2 ≤ t) (hc : c < 4*t+2)
+theorem translate_cycle {t c p : ℕ} (ht : 2 ≤ t) (hc : c < 4*t+2)
     (hp : p ≤ 4*t+2) :
     translate t (cycle (2*t+1) c p) = cycle (2*t+1) (translate t c) p := by
   have ho : p < 4*t+2 → offset (2*t+1) p < 4*t+2 := by

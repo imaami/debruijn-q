@@ -1,4 +1,6 @@
-import DeBruijn.RainbowLift
+module
+
+public import DeBruijn.RainbowLift
 
 /-! # A second lift of a cut-cycle chain (Section 4.5)
 
@@ -8,6 +10,8 @@ transversal, insert this symbol between its first two vertices. The resulting
 path hits both split rows and one edge of every remaining colour except the
 colour of its initial edge.
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 namespace ChainLift
@@ -85,7 +89,7 @@ theorem secondLift (w z : RainbowPath k α) {v : ℕ → α}
   have hi (i : ℕ) (hi : i < k+1) (a : ℕ) (ha : a < k+1) (e : X i = X a) : i = a := by
     dsimp [X,ChainLift.insert] at e
     split_ifs at e <;>
-      first | contradiction | omega |
+      first | omega |
         (have h := z.path_inj _ (by omega) _ (by omega) (Option.some.inj e); omega)
   have hlast (q : ℕ) (hq : 0 < q) (hq' : q < k) :
       w.blocks q (k-1) = w.path (k-1-q) := by

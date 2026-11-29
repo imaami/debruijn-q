@@ -1,4 +1,6 @@
-import DeBruijn.Walecki
+module
+
+public import DeBruijn.Walecki
 
 /-! # The rainbow path for alphabets of size `4t+3` (Section 4.4)
 
@@ -6,10 +8,12 @@ In the notation of the paper `m=2t+1` and `N=4t+2`. Reconnect three arcs of the
 cycle with alternating steps 5 and −1. The resulting path uses each Walecki colour once.
 -/
 
+@[expose] public section
+
 namespace DeBruijn.Walecki
 
 /-- Reduce a number below `3n` in at most two subtractions. -/
-private def wrap3 (n a : ℕ) := cycleWrap n (if a < 2*n then a else a - 2*n)
+def wrap3 (n a : ℕ) := cycleWrap n (if a < 2*n then a else a - 2*n)
 
 /-- With even offset zero these are the vertices `g_i`; with offset `m+3` these are
 the colours of the arcs out of those vertices. -/

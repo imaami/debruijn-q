@@ -1,5 +1,7 @@
-import DeBruijn.TowerRows
-import DeBruijn.TreeIndexed
+module
+
+public import DeBruijn.TowerRows
+public import DeBruijn.TreeIndexed
 
 /-!
 # The numbered fixed-root sampler
@@ -9,6 +11,8 @@ parent letters. The previous stage's table supplies each row's last entry.
 Each level runs the least-ready elimination on integer addresses and stores
 the new parent letters in vertex order.
 -/
+
+@[expose] public section
 
 namespace DeBruijn.TreeCoding.Tower
 

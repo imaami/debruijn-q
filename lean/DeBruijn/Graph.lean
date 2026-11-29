@@ -1,6 +1,8 @@
-import DeBruijn.Counting
-import DeBruijn.Cyc
-import DeBruijn.Euler
+module
+
+public import DeBruijn.Counting
+public import DeBruijn.Cyc
+public import DeBruijn.Euler
 
 /-!
 # The de Bruijn graph (Sections 2 and 3.4 of the paper)
@@ -21,6 +23,8 @@ vertices are the functions `Fin m → α`, and an edge `f` follows an edge `e` e
 * `balanced`, `push`: Lemma 10 (`lem:facts`) for a set of edges that is given by a condition
   on the score.
 -/
+
+@[expose] public section
 
 namespace DeBruijn
 

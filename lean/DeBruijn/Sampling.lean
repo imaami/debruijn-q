@@ -1,7 +1,11 @@
-import DeBruijn.TreeBijection
-import DeBruijn.TreeUniform
+module
+
+public import DeBruijn.TreeBijection
+public import DeBruijn.TreeUniform
 
 /-! # The fixed-root bijection and its sampling consequences (Theorem 3) -/
+
+@[expose] public section
 
 namespace DeBruijn
 
