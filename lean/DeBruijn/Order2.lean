@@ -8,7 +8,7 @@ otherwise.
 
 `min_discrepancy_order_two_of_chain` is Theorem 2 for one `k`, under the hypothesis that there
 is a chain on `k` symbols if `k ≥ 6`. For `k ≤ 10` all chains needed are certified below
-(`min_discrepancy_order_two_small`): these are the finite cases of Section 4.7 together with the first Walecki construction.
+(`min_discrepancy_order_two_le_ten`): these are the finite cases of Section 4.7 together with the first Walecki construction.
 -/
 
 namespace DeBruijn
@@ -48,7 +48,7 @@ theorem min_discrepancy_order_two_of_chain (k : ℕ) (hk : 2 ≤ k)
     exact ⟨hlow, exists_disc_two_of_chain hk hps⟩
 
 /-- **Theorem 2** for every alphabet size from 2 through 10. -/
-theorem min_discrepancy_order_two_small (k : ℕ) (hk : 2 ≤ k) (hk10 : k ≤ 10) :
+theorem min_discrepancy_order_two_le_ten (k : ℕ) (hk : 2 ≤ k) (hk10 : k ≤ 10) :
     (∀ x : CyclicWord (Fin k) (k ^ 2), x.IsDeBruijn 2 → minDisc2 k ≤ x.disc) ∧
       ∃ x : CyclicWord (Fin k) (k ^ 2), x.IsDeBruijn 2 ∧ x.disc = minDisc2 k := by
   refine min_discrepancy_order_two_of_chain k hk fun h6 => ?_
@@ -58,5 +58,11 @@ theorem min_discrepancy_order_two_small (k : ℕ) (hk : 2 ≤ k) (hk10 : k ≤ 1
   · exact ⟨_, isPathChain_chain8⟩
   · exact ⟨_, isPathChain_chain9⟩
   · exact ⟨_, isPathChain_chain10⟩
+
+/-- Original small-case interface, retained for users of the formalization branch. -/
+theorem min_discrepancy_order_two_small (k : ℕ) (hk : 2 ≤ k) (hk10 : k ≤ 10) (_hk7 : k ≠ 7) :
+    (∀ x : CyclicWord (Fin k) (k ^ 2), x.IsDeBruijn 2 → minDisc2 k ≤ x.disc) ∧
+      ∃ x : CyclicWord (Fin k) (k ^ 2), x.IsDeBruijn 2 ∧ x.disc = minDisc2 k :=
+  min_discrepancy_order_two_le_ten k hk hk10
 
 end DeBruijn
