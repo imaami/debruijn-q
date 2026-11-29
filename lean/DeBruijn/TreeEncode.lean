@@ -336,6 +336,7 @@ private theorem active_of_entry {log : List (E × Option E)} {f : E} (hf : f ∈
   obtain ⟨⟨_,g⟩, h, rfl⟩ := List.mem_map.mp hf
   exact List.ne_nil_of_mem (a := g) (List.mem_map.mpr ⟨_, List.mem_filter.mpr ⟨h, by simp⟩, rfl⟩)
 
+omit [LinearOrder E] [Fintype V] in
 private theorem recovered_rows {log : List (E × Option E)} (order : ParentOrder log)
     (T : G.LineTree r) (hp : ∀ f g, (f,g) ∈ log → T.parent f = g) :
     RowTree G (G.dst r) (writeRows G log) := by

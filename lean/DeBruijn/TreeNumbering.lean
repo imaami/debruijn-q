@@ -51,6 +51,39 @@ theorem numbered_append (v : Fin j → Fin k) (a : Fin k) :
   rw [wordNumber_prefix_digit]
   simp
 
+/-- Keep the addresses of the original vertices and place the new sink last. -/
+def redirectNumber : Option (Fin j → Fin k) ≃ Fin (k ^ j + 1) :=
+  (wordNumber.optionCongr).trans (finSuccEquiv' (Fin.last _)).symm
+
+@[simp] theorem redirectNumber_none :
+    (redirectNumber (k := k) (j := j) none).val = k ^ j := by
+  simp [redirectNumber]
+
+@[simp] theorem redirectNumber_some (v : Fin j → Fin k) :
+    (redirectNumber (some v)).val = (wordNumber v).val := by
+  simp [redirectNumber]
+
+/-- The redirected graph uses the same source arithmetic. Only the selected root
+edge changes its destination, which is the address immediately after the original vertices. -/
+theorem numbered_redirect (hk : 0 < k) (r w : Fin (j + 1) → Fin k) :
+    let G := (deBruijnGraph (Fin k) j).redirect r
+    (redirectNumber (G.src w)).val = (wordNumber w).val / k ∧
+    (redirectNumber (G.dst w)).val =
+      if wordNumber w = wordNumber r then k ^ j else (wordNumber w).val % k ^ j := by
+  obtain ⟨src,dst⟩ := numbered_endpoints hk w
+  constructor
+  · simpa using src
+  · by_cases he : w = r
+    · subst w
+      simp
+    · simp [ArcGraph.redirect_miss _ _ he, he, dst]
+
+/-- Reading the last digit of an edge recovers its parent letter for the next stage. -/
+theorem numbered_last (w : Fin (j + 1) → Fin k) :
+    (w (Fin.last j)).val = (wordNumber w).val % k := by
+  rw [wordNumber_prefix_digit, Nat.add_comm (_ * k) _, Nat.add_mul_mod_self_right,
+    Nat.mod_eq_of_lt (w (Fin.last j)).isLt]
+
 /-- Width of a free row. The redirected edge costs its destination one slot. -/
 def rowSize (k : ℕ) {n : ℕ} (target row : Fin n) : ℕ :=
   k - (if row = target then 1 else 0) - 1

@@ -68,7 +68,7 @@ theorem stageEntries_numbered_slot (hk : 2 ≤ k) (r : Fin (j + 1) → Fin k)
   let q := wordNumber v
   let localSlot : Fin (rowSize k t q) := Fin.cast (by
     rw [stage_indegree]
-    simp [t, q, rowSize, deBruijnGraph]) s
+    simp [t, q, rowSize, deBruijnGraph]; congr 2) s
   let i := Fin.cast (sum_rowSize hk t) (finSigmaFinEquiv ⟨q, localSlot⟩)
   refine ⟨i, numbered_slot hk t q localSlot, ?_⟩
   rfl
