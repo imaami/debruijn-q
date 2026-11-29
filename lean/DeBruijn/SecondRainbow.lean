@@ -45,42 +45,52 @@ def rCut (t i : ℕ) :=
   if i = 0 then 4*t+2 else if i = 2*t then 4*t else if i = 4*t then 1
   else if i = 4*t+1 then 6 else if (rIndex t i)%2 = 0 then 4*t-6 else 2
 
-private theorem index_bound {t i : ℕ} (ht : 2 ≤ t) (_hi : i ≤ 4*t+2) :
-    rIndex t i < 4*t+2 := by
+private theorem index_bound (t i : ℕ) : rIndex t i < 4*t+2 := by
   unfold rIndex; split_ifs <;> omega
 
-theorem rPath_le {t i : ℕ} (ht : 2 ≤ t) (hi : i ≤ 4*t+2) : rPath t i ≤ 4*t+2 := by
-  unfold rPath
-  split
-  · omega
-  · exact (alt_bound (by omega) (by omega) (index_bound ht hi)).le
+theorem rPath_le (t i : ℕ) : rPath t i ≤ 4*t+2 := by
+  cases t with
+  | zero => unfold rPath rIndex alt wrap3 cycleWrap; split_ifs <;> omega
+  | succ t =>
+    unfold rPath
+    split
+    · omega
+    · exact (alt_bound (by omega) (by omega) (index_bound _ _)).le
 
 theorem rPath_inj {t i j : ℕ} (ht : 2 ≤ t) (hi : i ≤ 4*t+2) (hj : j ≤ 4*t+2)
     (h : rPath t i = rPath t j) : i = j := by
-  have hf (s : ℕ) (hs : s ≤ 4*t+2) : alt t 1 6 (rIndex t s) < 4*t+2 :=
-    alt_bound (by omega) (by omega) (index_bound ht hs)
+  have hf (s : ℕ) : alt t 1 6 (rIndex t s) < 4*t+2 :=
+    alt_bound (by omega) (by omega) (index_bound t s)
   unfold rPath at h
   split_ifs at h with hi' hj' hj'
   · omega
-  · have := hf j hj; omega
-  · have := hf i hi; omega
+  · have := hf j; omega
+  · have := hf i; omega
   · have eq := alt_injective (by omega) (by omega) (by decide : 1%2 ≠ 6%2)
-      (index_bound ht hi) (index_bound ht hj) h
+      (index_bound t i) (index_bound t j) h
     unfold rIndex at eq
     split_ifs at eq <;> omega
 
-private theorem edge_bound {t i : ℕ} (ht : 2 ≤ t) (hi : i < 4*t+2) :
-    rEdgeIndex t i < 4*t+2 := by
-  have h := index_bound ht hi.le
+private theorem edge_bound (t i : ℕ) : rEdgeIndex t i < 4*t+2 := by
+  have h := index_bound t i
   unfold rEdgeIndex; split_ifs <;> omega
 
-theorem rColour_lt {t i : ℕ} (ht : 2 ≤ t) (hi : i < 4*t+2) : rColour t i < 4*t+2 :=
-  alt_bound (by omega) (by omega) (edge_bound ht hi)
+theorem rColour_lt (t i : ℕ) : rColour t i < 4*t+2 := by
+  obtain rfl | rfl | ht : t = 0 ∨ t = 1 ∨ 2 ≤ t := by omega
+  · have small := edge_bound 0 i
+    change rEdgeIndex 0 i < 2 at small
+    unfold rColour
+    generalize hz : rEdgeIndex 0 i = z at *
+    obtain rfl | rfl : z = 0 ∨ z = 1 := by omega
+    all_goals decide
+  · have h := edge_bound 1 i
+    unfold rColour alt wrap3 cycleWrap; split_ifs <;> omega
+  · exact alt_bound (by omega) (by omega) (edge_bound t i)
 
 theorem rColour_inj {t i j : ℕ} (ht : 2 ≤ t) (hi : i < 4*t+2) (hj : j < 4*t+2)
     (h : rColour t i = rColour t j) : i = j := by
   have eq := alt_injective (by omega : 2*t+6 ≤ 4*t+2) (by omega : 5 ≤ 4*t+2)
-    (by omega) (edge_bound ht hi) (edge_bound ht hj) h
+    (by omega) (edge_bound t i) (edge_bound t j) h
   unfold rEdgeIndex rIndex at eq
   split_ifs at eq <;> omega
 
@@ -162,7 +172,7 @@ def rRainbow (t : ℕ) (ht : 2 ≤ t) : RainbowPath (4*t+3) ℕ where
   colour := rColour t
   cut := rCut t
   path_inj := fun _ hi _ hj h => rPath_inj ht (by omega) (by omega) h
-  colour_lt := by intro i hi; have := rColour_lt ht (by omega : i < 4*t+2); omega
+  colour_lt := by intro i _; have := rColour_lt t i; omega
   cut_lt := by intro i hi; have := rCut_le (i := i) ht; omega
   colour_inj := fun _ _ hi hj h => rColour_inj ht (by omega) (by omega) h
   cycle_inj := fun _ hc _ hi _ hj h => cycle_inj (by omega) (by omega) (by omega) h

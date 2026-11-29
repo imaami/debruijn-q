@@ -20,7 +20,7 @@ the colours of the arcs out of those vertices. -/
 def alternating (t evenOffset i : ℕ) :=
   wrap3 (4*t+2) (2*i + if i%2 = 0 then evenOffset else 3)
 
-private theorem alt_lt {t e i : ℕ} (_ht : 1 ≤ t) (he : e ≤ 4*t+2) (hi : i < 4*t+2) :
+private theorem alt_lt {t e i : ℕ} (he : e ≤ 4*t+2) (hi : i < 4*t+2) :
     alternating t e i < 4*t+2 := by
   unfold alternating wrap3 cycleWrap
   split_ifs <;> omega
@@ -63,12 +63,12 @@ theorem qPath_le {t i : ℕ} (ht : 1 ≤ t) (hi : i ≤ 4*t+2) : qPath t i ≤ 4
   unfold qPath
   split
   · omega
-  · exact (alt_lt ht (by omega : 0 ≤ 4*t+2) (index_lt ht (by omega))).le
+  · exact (alt_lt (by omega : 0 ≤ 4*t+2) (index_lt ht (by omega))).le
 
 theorem qPath_inj {t i j : ℕ} (ht : 1 ≤ t) (hi : i ≤ 4*t+2) (hj : j ≤ 4*t+2)
     (h : qPath t i = qPath t j) : i = j := by
   have hfin : ∀ s < 4*t+2, alternating t 0 (qIndex t s) < 4*t+2 :=
-    fun s hs => alt_lt ht (by omega) (index_lt ht hs)
+    fun s hs => alt_lt (by omega) (index_lt ht hs)
   unfold qPath at h
   split_ifs at h with hi' hj' hj'
   · omega
@@ -84,7 +84,7 @@ private theorem edgeIndex_lt {t i : ℕ} (ht : 1 ≤ t) (hi : i < 4*t+2) :
   unfold qEdgeIndex qIndex; split_ifs <;> omega
 
 theorem qColour_lt {t i : ℕ} (ht : 1 ≤ t) (hi : i < 4*t+2) : qColour t i < 4*t+2 :=
-  alt_lt ht (by omega) (edgeIndex_lt ht hi)
+  alt_lt (by omega) (edgeIndex_lt ht hi)
 
 theorem qColour_inj {t i j : ℕ} (ht : 1 ≤ t) (hi : i < 4*t+2) (hj : j < 4*t+2)
     (h : qColour t i = qColour t j) : i = j := by

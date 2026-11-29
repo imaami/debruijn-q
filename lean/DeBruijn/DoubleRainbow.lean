@@ -34,8 +34,7 @@ theorem r_disjoint_translated (t : ℕ) (ht : 2 ≤ t) :
 /-- The chain on 2m+3 symbols, for m=2t+1 odd and at least five. -/
 theorem exists_block_chain_one_mod_four (t : ℕ) (ht : 2 ≤ t) :
     ∃ P : ℕ → ℕ → Fin (4*t+5), IsBlockChain (4*t+5) P := by
-  have hr (i : ℕ) (hi : i < 4*t+3) : rPath t i < 4*t+3 :=
-    Nat.lt_succ_of_le (rPath_le ht (by omega))
+  have hr : ∀ i < 4*t+3, rPath t i < 4*t+3 := fun i _ => Nat.lt_succ_of_le (rPath_le t i)
   let z := (rRainbow t ht).finite hr (waleckiBound t)
   have hw := (r_disjoint t ht).finite (qBound t (by omega)) hr
   have hv := (r_disjoint_translated t ht).finite (translatedBound t ht) hr

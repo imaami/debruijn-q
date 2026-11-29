@@ -23,7 +23,7 @@ private theorem offset_inj {m p q : ℕ} (hp : p < 2*m) (hq : q < 2*m)
   unfold offset at h
   split_ifs at h <;> omega
 
-private theorem add_cancel {n c a b : ℕ} (_hc : c < n) (ha : a < n) (hb : b < n)
+private theorem add_cancel {n c a b : ℕ} (ha : a < n) (hb : b < n)
     (h : cycleWrap n (c+a) = cycleWrap n (c+b)) : a = b := by
   unfold cycleWrap at h
   split_ifs at h <;> omega
@@ -57,7 +57,7 @@ theorem cycle_inj {m c p q : ℕ} (hc : c < 2*m) (hp : p ≤ 2*m) (hq : q ≤ 2*
   have hpp : p < 2*m := by omega
   have hqq : q < 2*m := by omega
   rw [finite_cycle_eq hpp, finite_cycle_eq hqq] at h
-  exact offset_inj hpp hqq (add_cancel hc (offset_lt hpp) (offset_lt hqq) h)
+  exact offset_inj hpp hqq (add_cancel (offset_lt hpp) (offset_lt hqq) h)
 
 /-- The internal arcs at consecutive positions have signed steps `-1,+2,-3,+4,…`. -/
 def step (m p : ℕ) := if p % 2 = 0 then 2*m-(p+1) else p+1
@@ -79,7 +79,7 @@ private theorem cycle_step {m c p : ℕ} (hc : c < 2*m) (hp : p+1 < 2*m) :
 private theorem at_pos {m c d p : ℕ} (hc : c < 2*m) (hd : d < 2*m) (hp : p < 2*m)
     (h : cycle m c p = cycle m d p) : c = d := by
   rw [finite_cycle_eq hp, finite_cycle_eq hp, Nat.add_comm c, Nat.add_comm d] at h
-  exact add_cancel (offset_lt hp) hc hd h
+  exact add_cancel hc hd h
 
 private theorem is_infinity {m c p : ℕ} (hc : c < 2*m) (hp : p ≤ 2*m) :
     cycle m c p = 2*m ↔ p = 2*m := by
@@ -115,7 +115,7 @@ theorem arc_inj {m c d p q : ℕ} (hc : c < 2*m) (hd : d < 2*m)
     have hp1 : p+1 < 2*m := by omega
     have hq1 : q+1 < 2*m := by omega
     rw [cycle_step hc hp1, cycle_step hd hq1, h] at h'
-    exact step_inj hp1 hq1 (add_cancel (cycle_lt hd hq0) (step_lt hp1) (step_lt hq1) h')
+    exact step_inj hp1 hq1 (add_cancel (step_lt hp1) (step_lt hq1) h')
   subst q
   exact ⟨at_pos hc hd hp0 h, rfl⟩
 

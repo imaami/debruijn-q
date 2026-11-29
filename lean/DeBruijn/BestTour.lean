@@ -35,7 +35,7 @@ def IsOrder.tree [DecidableEq V] {G : ArcGraph V E} {first rows} (h : IsOrder G 
     · exact ((h.mem v e).mp (List.mem_of_getLast? (by simpa [lastExit,hv] using he)))
   reaches := h.reaches
 
-inductive Walk (G : ArcGraph V E) (root : V) : V → List E → Prop where
+private inductive Walk (G : ArcGraph V E) (root : V) : V → List E → Prop where
   | nil : Walk G root root []
   | cons {e tail} : Walk G root (G.dst e) tail → Walk G root (G.src e) (e :: tail)
 
@@ -76,7 +76,7 @@ private theorem walk_reaches [DecidableEq V] {G : ArcGraph V E} {r u : V} {l : L
     · exact hsrc
     · exact hl _ hm
 
-theorem walk_of_chain {G : ArcGraph V E} {r : V} (e : E) (l : List E)
+private theorem walk_of_chain {G : ArcGraph V E} {r : V} (e : E) (l : List E)
     (hc : (e::l).IsChain (fun a b => G.dst a = G.src b))
     (he : ∀ f, (e::l).getLast? = some f → G.dst f = r) : Walk G r (G.src e) (e::l) := by
   induction l generalizing e with
@@ -89,13 +89,13 @@ theorem walk_of_chain {G : ArcGraph V E} {r : V} (e : E) (l : List E)
     apply Walk.cons
     rw [hl]; exact ih f ht (fun x hx => he x (last_of_cons hx))
 
-theorem Walk.head {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u l) :
+private theorem Walk.head {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u l) :
     ∀ f, l.head? = some f → G.src f = u := by cases w <;> simp
 
 private theorem Walk.empty {G : ArcGraph V E} {r u} (w : Walk G r u []) : u = r := by
   cases w; rfl
 
-theorem Walk.chain {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u l) :
+private theorem Walk.chain {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u l) :
     l.IsChain (fun a b => G.dst a = G.src b) := by
   induction w with
   | nil => simp
@@ -104,7 +104,7 @@ theorem Walk.chain {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u l) :
     | nil => simp
     | cons f l => exact List.isChain_cons_cons.mpr ⟨(ht.head f (by simp)).symm, ih⟩
 
-theorem Walk.last {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u l) :
+private theorem Walk.last {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u l) :
     ∀ f, l.getLast? = some f → G.dst f = r := by
   induction w with
   | nil => simp
@@ -113,7 +113,7 @@ theorem Walk.last {G : ArcGraph V E} {r u} {l : List E} (w : Walk G r u l) :
     | nil => simpa using ht.empty
     | cons f l => simpa using ih
 
-theorem order_of_tour [DecidableEq V] {G : ArcGraph V E} {first : E} {l : List E}
+private theorem order_of_tour [DecidableEq V] {G : ArcGraph V E} {first : E} {l : List E}
     (h : IsTour G first l) (pos : ∀ v, ∃ e, G.src e = v) : IsOrder G first (exits G l) := by
   have hl := h.head
   cases l with
@@ -188,7 +188,7 @@ theorem followTable_counts {N : ℕ} (G : ArcGraph V E) (vc : V ≃ Fin N) (n : 
 
 variable [DecidableEq V] [DecidableEq E]
 
-def deg (key : E → V) (S : Finset E) (v : V) := (S.filter fun e => key e = v).card
+private def deg (key : E → V) (S : Finset E) (v : V) := (S.filter fun e => key e = v).card
 
 private theorem deg_erase {key : E → V} {S : Finset E} {e : E} (he : e ∈ S) (v : V) :
     deg key (S.erase e) v + (if key e = v then 1 else 0) = deg key S v := by
@@ -198,7 +198,7 @@ private theorem deg_erase {key : E → V} {S : Finset E} {e : E} (he : e ∈ S) 
   · simpa [h] using Finset.card_erase_add_one (show e ∈ S.filter (fun f => key f = v) by simp [he,h])
   · simp [h, Finset.erase_eq_of_notMem, show e ∉ S.filter (fun f => key f = v) by simp [h]]
 
-structure Queues (G : ArcGraph V E) (root u : V) (parent : V → Option E)
+private structure Queues (G : ArcGraph V E) (root u : V) (parent : V → Option E)
     (S : Finset E) (rows : V → List E) : Prop where
   nodup : ∀ v, (rows v).Nodup
   mem : ∀ v e, e ∈ rows v ↔ e ∈ S ∧ G.src e = v
@@ -281,7 +281,7 @@ private theorem Queues.pop {G : ArcGraph V E} {r u p S rows} (h : Queues G r u p
     omega
 
 
-theorem follow_spec {G : ArcGraph V E} {r u p S rows} (h : Queues G r u p S rows) :
+private theorem follow_spec {G : ArcGraph V E} {r u p S rows} (h : Queues G r u p S rows) :
     let l := follow G S.card u rows
     Walk G r u l ∧ exits G l = rows ∧ l.Nodup ∧ (∀ e, e ∈ l ↔ e ∈ S) := by
   generalize hn : S.card = n
@@ -326,7 +326,7 @@ theorem follow_spec {G : ArcGraph V E} {r u p S rows} (h : Queues G r u p S rows
         by_cases he : f = e <;> simp [he,hes]
 
 omit [DecidableEq E] in
-theorem replay {G : ArcGraph V E} {r u} {l : List E} (h : Walk G r u l) :
+private theorem replay {G : ArcGraph V E} {r u} {l : List E} (h : Walk G r u l) :
     follow G l.length u (exits G l) = l := by
   induction h with
   | nil => rfl
@@ -342,6 +342,46 @@ theorem replay {G : ArcGraph V E} {r u} {l : List E} (h : Walk G r u l) :
 
 variable [Fintype E]
 
+private theorem tour_from_orders {G : ArcGraph V E} {first : E}
+    (balanced : ∀ v, (Finset.univ.filter fun e => G.src e = v).card =
+      (Finset.univ.filter fun e => G.dst e = v).card)
+    {rows : V → List E} (h : IsOrder G first rows) :
+    let l := follow G (Fintype.card E) (G.src first) rows
+    IsTour G first l ∧ exits G l = rows := by
+  let r := G.src first
+  have hq : Queues G r r (lastExit r rows) Finset.univ rows :=
+    { nodup := h.nodup
+      mem := by simpa using h.mem
+      final := by intro v hv _; simp [lastExit,hv]
+      bal := fun v => congrArg (· + (if v = r then 1 else 0)) (balanced v)
+      reaches := h.reaches }
+  let l := follow G (Fintype.card E) r rows
+  obtain ⟨hw,hr,hn,hm⟩ := follow_spec hq
+  refine ⟨⟨hn,fun e => (hm e).mpr (Finset.mem_univ _),?_,hw.chain,hw.last⟩,hr⟩
+  · change l.head? = some first
+    have eq := congrFun hr r
+    change exits G l r = rows r at eq
+    have hhead : (exits G l r).head? = some first := by rw [eq]; exact h.head
+    cases hl : l with
+    | nil => simp [hl,exits] at hhead
+    | cons e tail =>
+      have src := hw.head e (by change l.head? = some e; simp [hl])
+      simpa [hl,exits,src] using hhead
+
+private theorem follow_exits {G : ArcGraph V E} {first l} (h : IsTour G first l) :
+    follow G (Fintype.card E) (G.src first) (exits G l) = l := by
+  have hc : l.length = Fintype.card E := by
+    have he : l.toFinset = Finset.univ := by ext e; simp [h.all e]
+    rw [← List.toFinset_card_of_nodup h.nodup,he,Finset.card_univ]
+  rw [← hc]
+  have head := h.head
+  cases l with
+  | nil => simp at head
+  | cons e tail =>
+    have ef : e = first := by simpa using head
+    subst e
+    exact replay (walk_of_chain first tail h.chain h.close)
+
 /-- The BEST correspondence. The queue at the root begins with `first`; at every other
 vertex it ends with the parent edge of a spanning in-tree. The inverse reads each local
 order directly from the tour, so the order of parallel edges is retained. -/
@@ -350,49 +390,11 @@ def tourEquiv (G : ArcGraph V E) (first : E)
       (Finset.univ.filter fun e => G.dst e = v).card)
     (positive : ∀ v, ∃ e, G.src e = v) :
     {rows // IsOrder G first rows} ≃ {l // IsTour G first l} where
-  toFun q := by
-    obtain ⟨rows,h⟩ := q
-    let r := G.src first
-    have hq : Queues G r r (lastExit r rows) Finset.univ rows :=
-      { nodup := h.nodup
-        mem := by simpa using h.mem
-        final := by intro v hv _; simp [lastExit,hv]
-        bal := fun v => congrArg (· + (if v = r then 1 else 0)) (balanced v)
-        reaches := h.reaches }
-    let l := follow G (Fintype.card E) r rows
-    obtain ⟨hw,hr,hn,hm⟩ := follow_spec hq
-    refine ⟨l,hn,fun e => (hm e).mpr (Finset.mem_univ _),?_,hw.chain,hw.last⟩
-    · have eq := congrFun hr r
-      change exits G l r = rows r at eq
-      have hhead : (exits G l r).head? = some first := by rw [eq]; exact h.head
-      cases hl : l with
-      | nil => simp [hl,exits] at hhead
-      | cons e tail =>
-        have src := hw.head e (by change l.head? = some e; simp [hl])
-        simpa [hl,exits,src] using hhead
-  invFun t := ⟨exits G t.val, order_of_tour t.property positive⟩
-  left_inv q := by
-    obtain ⟨rows,h⟩ := q
-    apply Subtype.ext
-    have hq : Queues G (G.src first) (G.src first) (lastExit (G.src first) rows) Finset.univ rows :=
-      ⟨h.nodup,by simpa using h.mem,by intro v hv _; simp [lastExit,hv],
-       fun v => congrArg (· + (if v=G.src first then 1 else 0)) (balanced v),h.reaches⟩
-    exact (follow_spec hq).2.1
-  right_inv t := by
-    obtain ⟨l,h⟩ := t
-    apply Subtype.ext
-    have hc : l.length = Fintype.card E := by
-      have he : l.toFinset = Finset.univ := by ext e; simp [h.all e]
-      rw [← List.toFinset_card_of_nodup h.nodup,he,Finset.card_univ]
-    change follow G (Fintype.card E) (G.src first) (exits G l) = l
-    rw [← hc]
-    have head := h.head
-    cases l with
-    | nil => simp at head
-    | cons e tail =>
-      have ef : e = first := by simpa using head
-      subst e
-      exact replay (walk_of_chain first tail h.chain h.close)
+  toFun q := ⟨follow G (Fintype.card E) (G.src first) q.val,
+    by exact (tour_from_orders balanced q.property).1⟩
+  invFun t := ⟨exits G t.val, by exact order_of_tour t.property positive⟩
+  left_inv q := by exact Subtype.ext (tour_from_orders balanced q.property).2
+  right_inv t := by exact Subtype.ext (follow_exits t.property)
 
 /-- On valid orders the executable traversal emits the prescribed circuit, with
 exactly one table read and one table write per edge. -/
