@@ -4,6 +4,7 @@ import DeBruijn.Sampling
 import DeBruijn.ForwardSampling
 import DeBruijn.TreeFastInverse
 import DeBruijn.Witnesses
+import DeBruijn.SequenceOrders
 
 /-!
 # Audit of the axioms
@@ -52,3 +53,9 @@ elab "#assert_standard_axioms " ids:ident+ : command => do
   DeBruijn.Bidkhori.Fast.indexed_realizes
   DeBruijn.Bidkhori.Fast.inverseRun_correct
   DeBruijn.Bidkhori.Fast.inverseRun_passes
+  DeBruijn.Best.numbered_tour
+  DeBruijn.SequenceCode.basedSequenceCode
+  DeBruijn.SequenceCode.cyclicSequenceCode
+  DeBruijn.SequenceCode.binarySequenceCode
+  DeBruijn.SequenceCode.probability_independent
+  DeBruijn.SequenceCode.probability_sequence
