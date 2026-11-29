@@ -4,12 +4,16 @@ This directory holds a Lean 4 / Mathlib formalization of the paper in the
 repository root (`debruijn-three-questions.tex`, version 4.2).
 
 **Status: work in progress.** Theorem 1 of the paper is machine-checked in
-full. Theorems 2 and 3 are not formalized yet. The table below says for every
-statement of the paper whether it is machine-checked.
+full. Of Theorem 2, the cases `k ≤ 10` other than `k = 7` are machine-checked,
+and so is the reduction of every `k ≥ 6` to the existence of a chain
+(Proposition 12); the construction of a chain for every `k ≥ 6`
+(Sections 4.2 to 4.6) is not formalized yet. Theorem 3 is not formalized.
+The tables below say for every statement whether it is machine-checked.
 
 Nothing in this directory uses `sorry`, an additional axiom or
 `native_decide`: the theorems depend only on the three standard axioms of
-Lean and Mathlib (`propext`, `Classical.choice`, `Quot.sound`).
+Lean and Mathlib (`propext`, `Classical.choice`, `Quot.sound`). The file
+`DeBruijn/Audit.lean` checks this for the main theorems during the build.
 
 ## Building
 
@@ -51,6 +55,15 @@ They are in `DeBruijn/Basic.lean` and follow Section 2 of the paper.
 | Lemma 9 (`lem:facts`) | `balanced`, `push_iterate`, `exists_circuit_pos`, `exists_circuit_nonpos` | `Graph.lean`, `LowerBound.lean` |
 | Proposition 10 (`prop:lower`) | `exists_deBruijn_with_factor` | `LowerBound.lean` |
 
+| Section 2: discrepancy at least `n` | `CyclicWord.IsDeBruijn.le_disc` | `Check.lean` |
+| Definition 11 (chain) | `IsPathChain` | `Chain.lean` |
+| Proposition 12 (`prop:blocks`) | `IsPathChain.isDeBruijn`, `IsPathChain.disc_eq`, `IsBlockChain.exists_last`, `IsBlockChain.last_inj` | `Chain.lean`, `Blocks.lean` |
+| Theorem 2, `k = 2` and `k = 5` | `exists_disc_two_2`, `exists_disc_two_5` | `SmallCases.lean` |
+| Theorem 2, `k = 3` and `k = 4` | `not_exists_disc_le_two_3`, `not_exists_disc_le_two_4`, `exists_disc_three_3`, `exists_disc_three_4` | `SmallCases.lean`, `Search.lean` |
+| The four chains of Section 4.7 | `isPathChain_chain6`, `_chain8`, `_chain9`, `_chain10` | `SmallCases.lean` |
+| Theorem 2 (`thm:order2`) for `2 ≤ k ≤ 10`, `k ≠ 7` | `min_discrepancy_order_two_small` | `Order2.lean` |
+| Theorem 2 for `k ≥ 6`, given a chain on `k` symbols | `min_discrepancy_order_two_of_chain` | `Order2.lean` |
+
 The statement of Theorem 1 in Lean:
 
     theorem max_discrepancy (k n : ℕ) (hk : 2 ≤ k) (hn : 1 ≤ n) :
@@ -66,6 +79,21 @@ Two remarks on how the proofs differ from the text.
   the word in place of the count of the sets of positions. The second form
   of the lemma, which the paper adds after it, is not formalized.
 
+Three remarks on the finite computations of Section 4.
+
+* They are evaluated by the kernel of Lean through `decide`, not by compiled
+  code. The sequences and chains are tested by the functions of
+  `Check.lean` and by the decidable definition of a chain.
+* For `k = 3` and `k = 4` the paper reports a search through all sequences.
+  `Search.lean` has a search with the same result and the proof that it
+  misses no sequence (`not_exists_disc_le_two`): a sequence is read from its
+  factor `00`, and a beginning is given up when a pair of successive symbols
+  repeats or a factor has three more symbols of one kind than of another.
+  The proof by hand for `k = 3` in Section 4.7 is not formalized; the search
+  covers that case.
+* The paper does not print a sequence of discrepancy `3` for `k = 3` and
+  `k = 4`. The Lean files use `001102122` and `0011223302131032`.
+
 ## What is not machine-checked
 
 * Theorem 1 says in addition that, together with Theorem 5.3 of Gabrić and
@@ -76,4 +104,8 @@ Two remarks on how the proofs differ from the text.
   number is the largest possible discrepancy.
 * The asymptotic remark at the end of Section 3 and the paragraph on the
   lexicographically least sequence.
-* Sections 4 and 5 (Theorems 2 and 3) and everything that depends on them.
+* Theorem 2 for `k = 7` and for `k ≥ 11`: Lemmas 13, 14, 15 and 16 and the
+  paths of Sections 4.4 and 4.5, which give a chain for every `k ≥ 6`.
+* The remarks of Section 4 on the literature, Remark 17 and the five
+  sequences of Section 4.8.
+* Section 5 (Theorem 3, Proposition 21 and the remarks).

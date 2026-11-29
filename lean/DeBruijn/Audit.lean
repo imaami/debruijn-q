@@ -1,4 +1,5 @@
 import DeBruijn.Values
+import DeBruijn.Order2
 
 /-!
 # Audit of the axioms
@@ -24,3 +25,7 @@ elab "#assert_standard_axioms " ids:ident+ : command => do
   DeBruijn.max_discrepancy_binary
   DeBruijn.CyclicWord.disc_le_of_injective
   DeBruijn.exists_euler_circuit
+  DeBruijn.IsPathChain.isDeBruijn
+  DeBruijn.IsPathChain.disc_eq
+  DeBruijn.min_discrepancy_order_two_of_chain
+  DeBruijn.min_discrepancy_order_two_small

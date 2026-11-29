@@ -1,10 +1,17 @@
 import DeBruijn.Basic
+import DeBruijn.Cyc
 import DeBruijn.Counting
 import DeBruijn.UpperBound
 import DeBruijn.Euler
 import DeBruijn.Graph
 import DeBruijn.LowerBound
 import DeBruijn.Values
+import DeBruijn.Check
+import DeBruijn.Blocks
+import DeBruijn.Chain
+import DeBruijn.Search
+import DeBruijn.SmallCases
+import DeBruijn.Order2
 import DeBruijn.Audit
 
 /-!
