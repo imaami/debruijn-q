@@ -1,0 +1,2463 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=27mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks,pdftitle={Three open questions on de Bruijn sequences (draft for review)}]{hyperref}
+\usepackage{embedfile}
+\pdfinterwordspaceon
+
+\embedfile[desc={How to run the programs}]{README.txt}
+\embedfile[desc={Basic checks: de Bruijn test, discrepancy, all sequences}]{dbcheck.py}
+\embedfile[desc={Section 3: the largest discrepancy},filespec={max\string_discrepancy.py}]{max_discrepancy.py}
+\embedfile[desc={Sections 3 and 4: all sequences of a small case, in C}]{enumerate.c}
+\embedfile[desc={Section 4: chains for order 2},filespec={order2\string_chain.py}]{order2_chain.py}
+\embedfile[desc={Section 4.8: the five sequences}]{witnesses.py}
+\embedfile[desc={Section 5: random spanning in-trees},filespec={uniform\string_tree.py}]{uniform_tree.py}
+\embedfile[desc={Output of the programs}]{results.txt}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\floor}[1]{\left\lfloor #1 \right\rfloor}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\disc}{\operatorname{disc}}
+\newcommand{\Per}{\operatorname{Per}}
+\newcommand{\pto}{\leadsto}
+
+\title{Three open questions on de Bruijn sequences:\\[2pt]
+\large the largest discrepancy, the least discrepancy at order two,\\
+and uniform random spanning trees}
+\author{\normalsize Results: the AI agents Claude Fable~5.2, GPT~6.2
+Astra and Gemini Neon\\[2pt]
+\normalsize Text: Claude Fable~5.2\\[2pt]
+\normalsize Research tools and supervision of the agents: Juuso
+Alasuutari}
+\date{Draft for public review, 28 November 2026; fourth version (4.2)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent The discrepancy of a cyclic word is the largest difference
+between the numbers of occurrences of two symbols in one of its factors.
+(1)~The largest discrepancy of a $k$-ary de Bruijn sequence of order $n$
+is
+$\sum_{t=1}^{n}\binom{n-1}{t-1}(k-2)^{n-t}\binom{t-1}{\lfloor t/2\rfloor}
++\lfloor n/2\rfloor$, where $0^0=1$. For $k=2$ this is
+$\binom{n-1}{\lfloor n/2\rfloor}+\lfloor n/2\rfloor$, which was
+conjectured by Gabri\'c and Sawada. (2)~For every $k\ge 5$ there is a
+$k$-ary de Bruijn sequence of order $2$ with discrepancy $2$. This is the
+case $n=2$ of a conjecture of \'Alvarez, Becher, Mereb, Pajor and Soto,
+by which the least discrepancy is $n$ except for $n=2$ and
+$k\in\{3,4\}$. For $k\ge 6$ the sequences are type 1 serially balanced
+sequences of index 1, a design that Finney and Outhwaite introduced in
+1955. These were known for $6\le k\le 34$ and for $k\equiv 2\pmod 4$;
+the construction here gives them for every $k\ge 6$. It extends a
+device of Tillson for
+Hamiltonian decompositions of complete directed graphs. Two explicit
+sequences confirm the conjecture for
+$(k,n)=(3,5)$ and $(5,3)$ as well. (3)~A uniformly random spanning
+in-tree of the de Bruijn graph with $V=k^m$ vertices and a given root
+can be computed in $O(V)$ operations in the worst case from $V-m-1$
+random symbols, by the bijection of Bidkhori and Kishore; and Wilson's
+algorithm makes fewer than $3V$ random steps on average, for the root
+$0^m$ exactly $(V-1)\frac{2k-1}{k-1}-m$. Both methods are known. What is added
+is the linear cost of the first, also for a given root and for the
+inverse map, and the count of the steps for the second. Bijections for
+a given root were known in other forms: one is contained in a proof of
+Orlin of 1978, and for the binary alphabet Rukavicka has one for the
+sequences themselves. Each of the two methods answers the same question
+from the list of research problems at \texttt{debruijnsequence.org}.
+\end{abstract}
+
+\begin{center}
+\fbox{\parbox{0.9\textwidth}{\small\textbf{Status of this text.} The
+results below were found and written down by AI language models
+(Section~\ref{sec:status}). No mathematician has reviewed the proofs.
+The text is circulated to get that review, and corrections of any kind
+are welcome. This is the fourth version. The first one was audited by
+the two models that did not write it. Four reviews followed, two by
+Gemini Neon and two by GPT~6.2 Astra, in other programs than before.
+None found an error in a theorem, but three of them found earlier work
+that all rounds before had missed: on the cover time
+(Remark~\ref{rem:cover}); on the sequences of Section~\ref{sec:min},
+which are a design of 1955 (Section~\ref{sec:chains}); and on the
+bijection for a given root, which is contained in a proof of 1978
+(Section~\ref{sec:bk}). The second review also extended
+Theorem~\ref{thm:sample} to every root, and the third gave its inverse.
+Between the third and the fourth version further sources were read;
+this corrected one wrong reference and brought up a bijection for the
+binary alphabet. Appendix~\ref{sec:history} has the history.
+Section~\ref{sec:checks} describes the tests on small
+cases that were made with programs, and their ranges. ``No source was
+found'' means a search of the cited papers, of arXiv and of the web on
+27 and 28 November 2026, and nothing more; three statements of this
+kind in earlier versions were wrong.}}
+\end{center}
+
+\section{Introduction}
+
+\subsection{The questions}
+
+The web site \emph{De Bruijn Sequence and Universal Cycle Constructions}
+\cite{site} keeps a list of research problems and describes the known
+properties of de Bruijn sequences. This text is about three of its
+items.
+
+\begin{enumerate}[label=\textbf{Q\arabic*.},leftmargin=*]
+\item \emph{The largest discrepancy.} Gabri\'c and Sawada
+\cite[Conjecture~5.5]{GS22} conjecture that their sequence
+$DB_{\max}(n)$ ``has discrepancy equal to
+$\binom{n-1}{\lfloor n/2\rfloor}+\lfloor\frac n2\rfloor$, and moreover,
+it is the maximum possible discrepancy over all de Bruijn sequences of
+order $n$''. They prove that $DB_{\max}(n)$ has at least this
+discrepancy \cite[Theorem~5.3]{GS22}, and they propose to extend the
+study of discrepancy to an arbitrary alphabet. The page on properties of
+\cite{site} calls the value conjectured.
+\item \emph{The least discrepancy.} The list of research problems asks:
+``Answer the conjecture from [ABM+24]: The minimum discrepancy of a
+$k$-ary de Bruijn sequences [sic] is $n$, except for the two cases when
+$n=2$ with $k=3$, and $n=2$ with $k=4$.'' This is Conjecture~1 of
+\'Alvarez, Becher, Mereb, Pajor and Soto \cite{ABMPS}.
+\item \emph{Random spanning trees.} The same list asks: ``Is there an
+efficient way to generate a spanning in-tree (arborescence) uniformly at
+random specifically for the de Bruijn graph? This is the crucial step in
+Fleury's Euler cycle algorithm to generate a de Bruijn sequence
+uniformly at random.'' The method used by Sawada and Gabri\'c
+\cite{SG25} is a random walk until every vertex has been visited, and
+its cost is the cover time of the graph, which is $V\ln V+O(V)$ steps on
+average for the de Bruijn graph with $V$ vertices
+(Remark~\ref{rem:cover}).
+\end{enumerate}
+
+\subsection{The results claimed}\label{sec:claims}
+
+The definitions are in Section~\ref{sec:setting}: $\Sigma$ is an alphabet
+of $k\ge 2$ symbols, the discrepancy is taken over the factors of the
+cyclic word and over all pairs of symbols, and $G_m$ is the de Bruijn
+graph on the $V=k^m$ words of length $m$.
+
+\begin{theorem}\label{thm:max}
+For all $k\ge 2$ and $n\ge 1$ the largest discrepancy of a $k$-ary de
+Bruijn sequence of order $n$ is
+\[
+  D(k,n)=\sum_{t=1}^{n}\binom{n-1}{t-1}(k-2)^{\,n-t}
+         \binom{t-1}{\floor{t/2}}\;+\;\floor{\frac n2},
+\]
+where $0^0=1$. In particular the largest discrepancy of a binary de
+Bruijn sequence of order $n$ is
+$\binom{n-1}{\floor{n/2}}+\floor{n/2}$. Together with
+\cite[Theorem~5.3]{GS22} this proves Conjecture~5.5 of \cite{GS22}.
+\end{theorem}
+
+\begin{theorem}\label{thm:order2}
+The least discrepancy of a $k$-ary de Bruijn sequence of order $2$ is
+$2$ for $k=2$ and for every $k\ge 5$, and it is $3$ for $k=3$ and
+$k=4$.
+\end{theorem}
+
+The cases $k\le 8$ of Theorem~\ref{thm:order2} were known: $k=2$ by
+\cite[Theorem~1]{ABMPS}, and $3\le k\le 8$ by the exhaustive search
+behind \cite[Table~2]{ABMPS}. More was known in another literature.
+For $k\ge 6$ we prove the theorem by sequences that consist of $k$
+blocks, each a permutation of the symbols. With one symbol repeated in
+front, these are the type 1 serially balanced sequences of index 1 of
+Finney and Outhwaite \cite{FO56}, which are used in the design of
+experiments, and each of them is a de Bruijn sequence of order $2$ with
+discrepancy $2$ (Proposition~\ref{prop:blocks}). Such sequences had
+been found for every $k$ from $6$ to $34$ \cite{NT07} and constructed
+for every $k\equiv 2\pmod 4$ \cite{San60}. For further $k$ they can be
+obtained from decompositions of complete directed graphs in the
+literature, when the paths are put in a suitable order: for
+$k\equiv 3\pmod 4$ from Tillson's paper \cite{Til80}, for some primes,
+among them $61$ and $97$, from Etzion's \cite{Etz91}, and for
+$k=2^p+1$ with $p\ge 3$ from embeddings of complete graphs \cite{ES14}.
+These sources
+are about graphs and squares and not about sequences;
+Remark~\ref{rem:tuscan} says how. So we do not try to say for which
+single values of $k\ge 6$ the theorem is new. What
+Sections~\ref{sec:cycles} to~\ref{sec:proof2} add is one construction
+for every $k\ge 6$: a type 1 serially balanced sequence of index 1
+exists for every order but $3$, $4$ and $5$. Brooks wrote in 2012 that
+these three may be the only orders without such a sequence
+\cite{Bro12}. We found no earlier proof (Section~\ref{sec:chains}).
+Section~\ref{sec:cells} adds two
+sequences that confirm the conjecture of \cite{ABMPS} for
+$(k,n)=(3,5)$ and $(5,3)$. As far as we know these two cases are new,
+and for $n\ge 3$ and $k\ge 3$ the conjecture is open apart from five
+cases.
+
+\begin{theorem}\label{thm:sample}
+Let $m\ge 1$, $V=k^m$ and $r\in\Sigma^m$. There is a bijection from
+$\Sigma^{\,V-m-1}$
+onto the spanning in-trees of $G_m$ with the root $r$ that can be
+computed in $O(V)$ operations on numbers below $kV$, with a memory of
+$O(V)$ such numbers. So a uniformly random spanning in-tree of $G_m$
+with a given root can be computed in $O(V)$ operations in the worst case
+from $V-m-1$ independent uniformly random symbols, and a method that
+reads a fixed number of random symbols cannot read fewer.
+\end{theorem}
+
+The bijection is that of Bidkhori and Kishore \cite{BK} between the
+tree arrays of a directed graph and the spanning in-trees of its line
+graph, which they already apply to de Bruijn graphs. What is added here
+is small: the map can be given a root (Lemma~\ref{lem:root}), and it
+can be evaluated in linear time (Lemma~\ref{lem:time}), and so can its
+inverse. The first two versions of this text fixed the root $0^m$ only;
+the device that fixes every root comes from a review, and so does the
+inverse (Appendix~\ref{sec:history}). A bijection for a given root from
+the same number of symbols is not new in itself. One is contained in
+Orlin's proof of the number of these trees \cite{Orl78}, and for the
+binary alphabet there is one onto the de Bruijn sequences with a fixed
+beginning, without trees \cite{Ruk19}; neither comes with a bound on
+its cost. A bijective proof of the number of the trees with a fixed
+root is the subject of a problem of Hurlbert \cite{Hur07}.
+Section~\ref{sec:bk} says more on all three.
+Proposition~\ref{prop:wilson} shows in addition that Wilson's algorithm
+\cite{Wil96} makes fewer than $3V$ random steps on average on $G_m$;
+the exact number follows from Wilson's theorem and a classical formula
+for words. The paper \cite{SG25} mentions the algorithm, and a comment
+of Propp and Wilson on random de Bruijn sequences \cite[p.~172]{PW98},
+but gives no cost for these graphs, and the program of \cite{JAGM08}
+uses the algorithm on graphs that include the graphs $G_m$, also
+without a count of the steps (Section~\ref{sec:wilson}). Either of the two is a positive
+answer to Q3. We found no place where this is pointed out.
+
+\subsection{How the results were obtained and checked}\label{sec:status}
+
+The work was done on 27 and 28 November 2026 by three AI language
+models, each run as a software agent with a compiler and a notebook:
+Claude Fable~5.2 of Anthropic, run in Claude Code, which also wrote this
+text; GPT~6.2 Astra of OpenAI, called through its API; and Gemini Neon
+of Google, run in the Antigravity CLI. Below they are called Claude,
+the GPT agent and the Gemini agent. Much of the interaction between
+them, their shared notebooks and a tool for binary de Bruijn sequences
+were provided by the program AskAI \cite{askai}. Juuso Alasuutari
+implemented the research tools and supervised the agents: the task, the
+pointer to the list of research problems, the requests for the audits
+and reviews, and the copy of Tillson's paper \cite{Til80} came from
+Alasuutari. The results and the proofs are the work of the agents, and
+Alasuutari does not claim to be their author.
+
+Each proof was read line by line by at least one model other than its
+author, and the constructions of Sections~\ref{sec:min}
+and~\ref{sec:tree} were programmed again from the written proofs by a
+model other than their author. The first version of the text was
+audited by the two agents that had not written it. Then the text was
+reviewed four times by the same two models in other programs, each
+time in a run that had no part in the work before: the first version
+and the revision 3.2 of the third by Gemini Neon in the Gemini app for
+Android, with its deep research mode and high effort, and the second
+version and the same revision 3.2 by GPT~6.2 Astra in the ChatGPT app
+for Android, in its Ultra mode. No review found an error in a theorem.
+Three of them found earlier work that the agents and every round before
+had missed: the first on the cover time (Remark~\ref{rem:cover}), the
+second on the sequences of Section~\ref{sec:min}
+(Section~\ref{sec:chains}), the third, by GPT~6.2 Astra, on the
+bijection for a given root (Section~\ref{sec:bk}). The second review
+also showed how Theorem~\ref{thm:sample} extends from the root $0^m$ to
+every root, and the third how its inverse is computed. The fourth
+review, by Gemini Neon, asked for clearer wording in some proofs.
+Appendix~\ref{sec:history} says which agent found what and what each
+round changed. Section~\ref{sec:checks} lists what was computed. None of
+this replaces a review by people who know the subject, which has not
+happened yet.
+
+\section{Definitions}\label{sec:setting}
+
+Throughout, $k\ge 2$ and $\Sigma=\{0,1,\dots,k-1\}$. A \emph{cyclic
+word} of length $N$ is a word $x_0x_1\cdots x_{N-1}$ whose indices are
+read modulo $N$; two words that differ by a rotation are the same cyclic
+word. Its \emph{factors} are the words $x_ix_{i+1}\cdots x_{i+\ell-1}$
+with $1\le\ell\le N$. A \emph{de Bruijn sequence} of order $n\ge 1$ over
+$\Sigma$ is a cyclic word $x$ of length $N=k^n$ such that every word of
+$\Sigma^n$ is $x_i\cdots x_{i+n-1}$ for exactly one $i$ modulo $N$. For
+a word $f$ and a symbol $a$ let $|f|_a$ be the number of occurrences of
+$a$ in $f$. The \emph{discrepancy} of a cyclic word $x$ is
+\[
+  \disc(x)=\max_{f}\;\max_{a,c\in\Sigma}\bigl(|f|_a-|f|_c\bigr),
+\]
+where $f$ runs over the factors of $x$. This is the definition of
+\cite{ABMPS}, and for $k=2$ that of \cite{GS22}. A de Bruijn sequence of
+order $n$ has the factor $0^n$, so its discrepancy is at least $n$.
+
+The \emph{de Bruijn graph} $G_j$, $j\ge 0$, is the directed graph with
+the vertex set $\Sigma^{j}$ and the edge set $\Sigma^{j+1}$: the edge
+$w=w_0w_1\cdots w_j$ goes from its prefix $w_0\cdots w_{j-1}$ to its
+suffix $w_1\cdots w_j$, and $w_j$ is its \emph{label}. Every vertex has
+$k$ edges coming in and $k$ going out. The graph has loops: the edge
+$b^{j+1}$ goes from $b^j$ to $b^j$.
+
+A \emph{closed walk} is a list of edges $e_1,\dots,e_M$ in which
+$e_{i+1}$ starts where $e_i$ ends for $1\le i<M$, and $e_1$ starts where
+$e_M$ ends. It \emph{starts and ends} in the vertex where $e_1$ starts.
+Let $F$ be a
+finite set of edges of a directed graph, which may have loops. An
+\emph{Euler circuit of $F$ from $v$} is a closed walk that starts and
+ends in the vertex $v$ and whose edges are the edges of $F$, each
+exactly once. An Euler circuit of a graph is one of the set of all its
+edges. We use Euler's theorem in this form \cite[Chapter~1]{BG09}: if
+$F$ has at every vertex as many edges coming in as going out, and the
+edges of $F$ with their ends form a graph that is connected when the
+directions are ignored, then $F$ has an Euler circuit from every vertex
+that lies on an edge of $F$.
+
+\begin{lemma}\label{lem:labels}
+Let $e_1,\dots,e_M$ be a closed walk in $G_j$ and let $\lambda_i$ be the
+label of $e_i$. Then $e_i=\lambda_{i-j}\lambda_{i-j+1}\cdots\lambda_i$
+with the indices modulo $M$. In particular the labels of an Euler
+circuit of $G_{n-1}$ form a de Bruijn sequence of order $n$, and every
+de Bruijn sequence of order $n$ arises in this way.
+\end{lemma}
+
+\begin{proof}
+The edge $e_i$ consists of the last $j$ symbols of $e_{i-1}$ followed by
+$\lambda_i$. By induction on $t$, the last $t+1$ symbols of $e_i$ are
+$\lambda_{i-t}\cdots\lambda_i$ for $0\le t\le j$. For an Euler circuit
+of $G_{n-1}$ we have $j=n-1$ and $M=k^n$; in the cyclic word of the
+labels the word $\lambda_{i-n+1}\cdots\lambda_i$ is $e_i$, and every
+word of $\Sigma^n$ is $e_i$ for exactly one $i$. Conversely, if $x$ is a
+de Bruijn sequence, the words $x_i\cdots x_{i+n-1}$ for
+$i=0,\dots,N-1$ are an Euler circuit of $G_{n-1}$ with the labels
+$x_{i+n-1}$, which form the cyclic word $x$.
+\end{proof}
+
+\section{The largest discrepancy}\label{sec:max}
+
+This section proves Theorem~\ref{thm:max}. For $k=2$ only the term $t=n$
+of the sum remains, because $0^0=1$, and
+$D(2,n)=\binom{n-1}{\floor{n/2}}+\floor{n/2}$. Other special cases are
+$D(k,1)=1$, $D(k,2)=k$ and $D(4,n)=\binom{2n-1}{n}+\floor{n/2}$; the
+last one is explained after Lemma~\ref{lem:P}. Some values:
+
+\begin{center}
+\begin{tabular}{r|rrrrrrrr}
+$k\backslash n$ & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8\\\hline
+2 & 1 & 2 & 3 & 5 & 8 & 13 & 23 & 39\\
+3 & 1 & 3 & 6 & 15 & 37 & 99 & 270 & 754\\
+4 & 1 & 4 & 11 & 37 & 128 & 465 & 1719 & 6439\\
+5 & 1 & 5 & 18 & 77 & 341 & 1561 & 7250 & 34020\\
+6 & 1 & 6 & 27 & 141 & 760 & 4197 & 23463 & 132343
+\end{tabular}
+\end{center}
+
+For $n=1$ a de Bruijn sequence is a permutation of $\Sigma$, and its
+discrepancy is $1=D(k,1)$. From here on $n\ge 2$.
+
+\subsection{Notation}
+
+Fix two different symbols $a,c\in\Sigma$. Put $y(a)=1$, $y(c)=-1$ and
+$y(b)=0$ for every other symbol $b$. The \emph{score} of a word $w$ is
+$s(w)=\sum_i y(w_i)=|w|_a-|w|_c$. For a cyclic word $x$ of length $N$
+write $y_i=y(x_i)$, and for every $j$ let
+\[
+  W_j=x_jx_{j+1}\cdots x_{j+n-1}\qquad\text{and}\qquad
+  U_j=x_jx_{j+1}\cdots x_{j+n-2},
+\]
+so that $U_j$ is the prefix and $U_{j+1}$ the suffix of length $n-1$ of
+the window $W_j$. Let $L=\floor{(n-1)/2}$ and $R=n-1-L$, and define the
+weights $\alpha_0,\dots,\alpha_{n-2}$ and the potential $\Phi$ of a word
+$v=v_0\cdots v_{n-2}$ by
+\[
+  \alpha_q=\begin{cases} q+1 & 0\le q<L,\\ q+1-n & L\le q\le n-2,\end{cases}
+  \qquad
+  \Phi(v)=\sum_{q=0}^{n-2}\alpha_q\,y(v_q).
+\]
+The weights are $1,2,\dots,L,-R,\dots,-2,-1$.
+
+\subsection{An identity}
+
+\begin{lemma}\label{lem:id}
+For every cyclic word $x$ and every $j$,
+\[
+  n\,y_{j+L}-s(W_j)=\Phi(U_{j+1})-\Phi(U_j).
+\]
+\end{lemma}
+
+\begin{proof}
+Both sides are linear forms in the $n$ values $y_j,\dots,y_{j+n-1}$.
+We compare them as forms in $n$ independent variables; this is enough
+also when $N<n$ and some of these values belong to the same position of
+$x$. On the left the
+coefficient of $y_{j+t}$ is $n-1$ for $t=L$ and $-1$ otherwise. On the
+right it is $\alpha_{t-1}-\alpha_t$, where
+$\alpha_{-1}=\alpha_{n-1}=0$. For $1\le t\le n-2$ this is
+$t-(t+1)=-1$ if $t<L$, it is $L-(L+1-n)=n-1$ if $t=L$, and it is
+$(t-n)-(t+1-n)=-1$ if $t>L$. For $t=0$ it is $-\alpha_0$, which is
+$-1$ if $L>0$ and $n-1$ if $L=0$. For $t=n-1$ it is $\alpha_{n-2}=-1$,
+and $n-1\ne L$.
+\end{proof}
+
+\begin{lemma}\label{lem:block}
+Let $x$ be a cyclic word of length $N$, let $1\le\ell\le N$, and let
+$f=x_{j_0+L}\cdots x_{j_0+L+\ell-1}$ be a factor of length $\ell$. Then
+\[
+  n\bigl(|f|_a-|f|_c\bigr)
+  \;=\;\sum_{j=j_0}^{j_0+\ell-1}s(W_j)\;+\;\Phi(U_{j_0+\ell})-\Phi(U_{j_0}).
+\]
+If $x$ is a de Bruijn sequence of order $n$, the $\ell$ windows on the
+right are different words.
+\end{lemma}
+
+\begin{proof}
+Add the identity of Lemma~\ref{lem:id} for $j=j_0,\dots,j_0+\ell-1$.
+The right side telescopes. The $\ell\le N$ windows begin at different
+positions modulo $N$, and in a de Bruijn sequence every word of
+$\Sigma^n$ begins at exactly one position.
+\end{proof}
+
+\subsection{The upper bound}
+
+\begin{lemma}\label{lem:P}
+Let $P=\sum_{w\in\Sigma^n}\max(s(w),0)$ be the sum of the positive
+scores. Then, with $0^0=1$,
+\[
+  \frac Pn=\sum_{t=1}^{n}\binom{n-1}{t-1}(k-2)^{\,n-t}\binom{t-1}{\floor{t/2}} .
+\]
+In particular $P$ does not depend on the choice of $a$ and $c$, and
+$P/n$ is an integer.
+\end{lemma}
+
+\begin{proof}
+Sort the words by the set of the $t$ positions that hold $a$ or $c$;
+the words with $t=0$ have the score $0$. There are $\binom nt$ such
+sets, and the other positions can be filled in $(k-2)^{n-t}$ ways. Over
+the $2^t$ ways to put $a$ and $c$ on the chosen positions, the positive
+scores add up to
+\[
+  \sum_{i>t/2}(2i-t)\binom ti
+  =t\sum_{i>t/2}\left(\binom{t-1}{i-1}-\binom{t-1}{i}\right)
+  =t\binom{t-1}{\floor{t/2}},
+\]
+because $i\binom ti=t\binom{t-1}{i-1}$ and
+$(t-i)\binom ti=t\binom{t-1}{i}$, and the sum telescopes. Finally
+$\binom nt\,t=n\binom{n-1}{t-1}$.
+\end{proof}
+
+For $k=4$ the lemma gives $P/n=\binom{2n-1}{n}$. To see this, replace
+$a$, $c$ and the two other symbols by the pairs $++$, $--$, $+-$ and
+$-+$. This is a bijection from $\Sigma^n$ onto the words of length $2n$
+over $\{+,-\}$, and it doubles the score. So $P$ for $k=4$ and order $n$
+is half of $P$ for $k=2$ and order $2n$, which is $2n\binom{2n-1}{n}$.
+
+The lemma has a second form, which a review pointed out
+(Appendix~\ref{sec:history}). By the symmetry of the $n$ positions,
+$P/n$ is the sum of $y(w_{n-1})$ over the words $w=w_0\cdots w_{n-1}$ of
+positive score. The words with a fixed prefix $v$ of length $n-1$
+contribute $1$ to this sum if $s(v)+1>0$, for the last symbol $a$, and
+$-1$ if $s(v)-1>0$, for the last symbol $c$; together this is $1$ if
+$s(v)$ is $0$ or $1$, and $0$ otherwise. So $P/n$ is the number of the
+words of length $n-1$ whose score is $0$ or $1$, which is the
+coefficient of $z^n$ in $(1+z)\bigl(1+(k-2)z+z^2\bigr)^{n-1}$. For $k=4$
+this polynomial is $(1+z)^{2n-1}$, which gives $\binom{2n-1}{n}$ once
+more.
+
+\begin{proposition}[upper bound]\label{prop:upper}
+Every $k$-ary de Bruijn sequence of order $n$ has discrepancy at most
+$D(k,n)$.
+\end{proposition}
+
+\begin{proof}
+Let $f$ be a factor, $\ell$ its length and $\Delta=|f|_a-|f|_c$. Write
+$f=x_{j_0+L}\cdots x_{j_0+L+\ell-1}$. By Lemma~\ref{lem:block},
+$n\Delta$ is the sum of the scores of $\ell$ different words plus
+$\Phi(v')-\Phi(v)$ for two words $v,v'\in\Sigma^{n-1}$. Scores of
+different words add up to at most $P$. Since $|y|\le 1$,
+\[
+  \Phi(v')-\Phi(v)\le 2\sum_q|\alpha_q|=L(L+1)+R(R+1)
+  =\begin{cases} n\cdot\frac n2 & n \text{ even},\\[3pt]
+                 n\floor{\frac n2}+\frac{n-1}2 & n \text{ odd},\end{cases}
+\]
+because $(L,R)=(\frac n2-1,\frac n2)$ for even $n$ and
+$L=R=\frac{n-1}2$ for odd $n$. In both cases
+$\Delta\le P/n+\floor{n/2}+\frac{n-1}{2n}$. Both $\Delta$ and $P/n$ are
+integers (Lemma~\ref{lem:P}), so $\Delta\le P/n+\floor{n/2}=D(k,n)$.
+As $P$ is the same for every ordered pair $(a,c)$, this holds for every
+pair and every factor.
+\end{proof}
+
+\begin{remark}\label{rem:general}
+The proof uses only that the windows of a factor are different words. So
+the bound $D(k,n)$ holds for every cyclic word over $\Sigma$ whose words
+$x_i\cdots x_{i+n-1}$, $0\le i<N$, are pairwise different, for example
+for universal cycles of subsets of $\Sigma^n$.
+\end{remark}
+
+\subsection{The lower bound}
+
+Let $E_+$ be the set of the words of $\Sigma^n$ with a positive score
+and $E_\le$ the set of the words with a score at most $0$, both seen as
+sets of edges of $G_{n-1}$.
+
+\begin{lemma}\label{lem:facts}
+The sets $E_+$ and $E_\le$ have these two properties.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item At every vertex, the set has as many edges coming in as going
+out.
+\item The edges of the set with their ends form a graph that is
+connected when the directions are ignored.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) The edges into a vertex $v$ are the words $bv$ and the edges out of
+$v$ are the words $vb$, $b\in\Sigma$, and
+$s(bv)=s(vb)=s(v)+y(b)$.
+
+(ii) An edge $w$ of $E_+$ ends in the vertex $w_1\cdots w_{n-1}$, whose
+score is $s(w)-y(w_0)\ge 0$. From a vertex $v$ with $s(v)\ge 0$, the
+edge $va$ has the score $s(v)+1>0$ and ends in a vertex $v'$ of score
+$s(v)+1-y(b)\ge s(v)$, where $b$ is the first symbol of $v$. So the
+edges $va$, $v'a$, \dots\ are in $E_+$, and after $n-1$ of them the
+vertex $a^{n-1}$ is reached. Hence every edge of $E_+$ is joined to
+$a^{n-1}$ inside $E_+$.
+
+In the same way, an edge $w$ of $E_\le$ ends in a vertex of score
+$s(w)-y(w_0)\le 1$. From a vertex $v$ with $s(v)\le 1$, the edge $vc$
+has the score $s(v)-1\le 0$ and ends in a vertex $v'$ of score
+$s(v)-1-y(b)\le s(v)$, where $b$ is the first symbol of $v$. So the
+edges $vc$, $v'c$, \dots\ are in $E_\le$, and after $n-1$ of them the
+vertex $c^{n-1}$ is reached. Hence every edge of $E_\le$ is joined to
+$c^{n-1}$ inside $E_\le$.
+\end{proof}
+
+\begin{proposition}[lower bound]\label{prop:lower}
+Let $h=\floor{n/2}$ and $v^*=c^{\,n-1-h}a^{h}$. Let $C_+$ be an Euler
+circuit of $E_+$ from $v^*$ and $C_\le$ an Euler circuit of $E_\le$ from
+$v^*$. Then the labels of $C_+$ followed by the labels of $C_\le$ form a
+de Bruijn sequence of order $n$ with discrepancy $D(k,n)$.
+\end{proposition}
+
+\begin{proof}
+The score of $v^*$ is $2h+1-n\in\{0,1\}$. So the edge $v^*a$ is in
+$E_+$ and the edge $v^*c$ is in $E_\le$, and by Lemma~\ref{lem:facts}
+and Euler's theorem both circuits exist. Together they are an Euler
+circuit of $G_{n-1}$, and its labels are a de Bruijn sequence $x$ by
+Lemma~\ref{lem:labels}.
+
+Let $\lambda_1,\dots,\lambda_M$ be the labels of the closed walk $C_+$
+and $e_1,\dots,e_M$ its edges, which are the words of positive score. By
+Lemma~\ref{lem:labels}, $e_i=\lambda_{i-n+1}\cdots\lambda_i$ with the
+indices modulo $M$; this also holds when $M<n$, as for $k=n=2$, where
+$C_+$ is the one loop $aa$. Hence
+\[
+  P=\sum_{i=1}^{M}s(e_i)=\sum_{i=1}^{M}\sum_{t=0}^{n-1}y(\lambda_{i-t})
+   =n\sum_{i=1}^{M}y(\lambda_i),
+\]
+and the sum of $y$ over the labels of $C_+$ is $P/n$.
+
+Exchanging $a$ and $c$ maps $E_+$ onto the set of the words with a
+negative score, which is a part of $E_\le$. So at least half of the
+$k^n$ words are in $E_\le$, and the walk $C_\le$ has at least
+$k^n/2\ge 2^{n-1}\ge n-1$ edges. It ends in $v^*$. So by
+Lemma~\ref{lem:labels} its last $n-1$ labels spell $v^*$, and its last
+$h$ labels are $a^h$. In the cyclic word $x$ these $h$ symbols are
+followed by the labels of $C_+$. Together they are a factor $f$ of $x$
+of length $h+M$, and $h+M\le N$ because $h\le n-1$ and $C_\le$ has at
+least $n-1$ of the $N$ edges. So $|f|_a-|f|_c=h+P/n=D(k,n)$ by
+Lemma~\ref{lem:P}. The discrepancy of $x$ is not larger by
+Proposition~\ref{prop:upper}.
+\end{proof}
+
+\begin{example}
+Let $k=2$, $n=4$, $a=1$ and $c=0$. Then $h=2$, $v^*=011$, and $E_+$
+consists of the five words with at least three symbols $1$. One choice
+of the circuits has the labels $11011$ for $C_+$ and $00001010011$ for
+$C_\le$. The sequence is $1101100001010011$, and the factor
+$11\cdot 11011$, which begins with the last two symbols, has six
+symbols $1$ and one symbol $0$: the difference is $5=D(2,4)$.
+\end{example}
+
+\begin{proof}[Proof of Theorem~\ref{thm:max}]
+For $n=1$ every sequence has the discrepancy $1=D(k,1)$. For $n\ge 2$
+the value is given by Propositions~\ref{prop:upper}
+and~\ref{prop:lower}. For $k=2$ it is
+$\binom{n-1}{\floor{n/2}}+\floor{n/2}$, which is the second half of
+Conjecture~5.5 of \cite{GS22}. The first half says that the sequence
+$DB_{\max}(n)$ has this discrepancy: by \cite[Theorem~5.3]{GS22} its
+discrepancy is at least this number, and by what was just proved it is
+at most this number.
+\end{proof}
+
+\emph{The sequence $DB_{\max}(n)$.} For $k=2$ the bound of
+\cite[Theorem~5.3]{GS22} is also a case of
+Proposition~\ref{prop:lower}. Take $a=0$ and $c=1$. Then $E_+$ is the
+set of the words with fewer than $\lceil n/2\rceil$ symbols $1$, and
+$E_\le$ is the set of the other words. These are the two ranges of
+weight of the Weight-range construction \cite[Section~5]{GS22}:
+$DB_{\max}(n)$ is a universal cycle of the first set followed by a
+universal cycle of the second, and both begin with the word
+$1^{\,n-1-h}0^{h}=v^*$, by \cite[Remark~5.1]{GS22} and the definition
+of the second cycle; for $n=2$, which that remark does not cover, the
+first cycle is the single symbol $0$. A universal cycle that begins with $v^*$ is an
+Euler circuit of its set from $v^*$, with the labels moved by $n-1$
+places. So the cyclic word $DB_{\max}(n)$ is one of the sequences of
+Proposition~\ref{prop:lower}. The program of Section~\ref{sec:checks}
+builds it from the description in \cite{GS22} and confirms this for
+$n\le 16$.
+
+\emph{The lexicographically least sequence.} Let
+$\Sigma=\{0,\dots,k-1\}$ and $n\ge 2$. The classical sequence of
+Fredricksen and Maiorana consists of the Lyndon words over $\Sigma$
+whose length divides $n$, written one after the other in lexicographic
+order; it is the lexicographically least de Bruijn sequence. In
+\cite{FM78} the order is the decreasing one and a necklace is written
+as its largest string, so the sequence of that paper is the greatest
+one \cite[Algorithm~3.2, Theorem~3.4 and the last paragraph]{FM78}. The
+two forms differ by the exchange of the symbols $x$ and $k-1-x$, which
+does not change the discrepancy.
+The review of the revision 3.2 of this text observed that the least
+sequence has the largest discrepancy for $n=2$ and $n=3$
+(Appendix~\ref{sec:history}).
+Let $b=k-1$. The Lyndon words that contain the symbol $0$ come first,
+and the rest of the sequence is the same construction over the symbols
+$1,\dots,b$, with $(k-1)^{n-1}$ symbols $b$ and no $0$. Every symbol
+occurs $k^{n-1}$ times in the whole sequence. Hence the first part has
+$k^{n-1}$ symbols $0$ and $k^{n-1}-(k-1)^{n-1}$ symbols $b$. Its last
+Lyndon word is $0b^{n-1}$, and without the last $n-1$ symbols $b$ the
+first part is a factor with $(k-1)^{n-1}+n-1$ more symbols $0$ than
+$b$. This number is $D(k,2)=k$ for $n=2$ and $D(k,3)=(k-1)^2+2$ for
+$n=3$. For larger $n$ this sequence does not have the largest
+discrepancy in general: for $k=3$ and $n=4$ it has $14$, and
+$D(3,4)=15$ (Section~\ref{sec:checks}).
+
+\begin{remark}
+For fixed $k$, $D(k,n)\sim k^n/\sqrt{\pi kn}$ as $n\to\infty$. Indeed
+$P/k^n$ is the mean of $\max(S_n,0)$ for a sum $S_n$ of $n$ independent
+steps that are $+1$ or $-1$ with probability $1/k$ each and $0$
+otherwise. The steps have the variance $2/k$, and by the central limit
+theorem, the second moments of $S_n/\sqrt n$ being bounded, this mean
+is asymptotic to $\sqrt{n/(\pi k)}$. For $k=2$ the order
+$2^n/\sqrt n$ was known: \cite{GS22} quotes an upper bound of this
+order from the literature and shows that $DB_{\max}(n)$ attains it
+\cite[Corollary~5.4]{GS22}.
+\end{remark}
+
+\section{The least discrepancy}\label{sec:min}
+
+Conjecture~1 of \cite{ABMPS} states that the least discrepancy of a
+$k$-ary de Bruijn sequence of order $n$ is $n$, except for $n=2$ and
+$k\in\{3,4\}$. The same paper proves that the least discrepancy is $n$
+for $k=2$ and that it is $n$ or $n+1$ for every $k$
+\cite[Theorem~1]{ABMPS}. For $n=1$ it is $1$. Table~2 of \cite{ABMPS},
+the result of an exhaustive search, has the value $n$ for
+$(k,n)=(3,3)$, $(3,4)$, $(4,3)$ and for $n=2$ with $5\le k\le 8$, and
+the value $n+1$ for $n=2$ with $k\in\{3,4\}$.
+
+Sections~\ref{sec:chains} to~\ref{sec:proof2} prove
+Theorem~\ref{thm:order2}. For $k\le 5$ the theorem is a finite
+computation, which we repeated by machine: the words $0011$ and
+$0011234402133204103142243$ are de Bruijn sequences of order $2$ with
+discrepancy $2$ for $k=2$ and $k=5$, and among all de Bruijn sequences
+of order $2$ for $k=3$ ($24$ sequences) and $k=4$ ($20\,736$ sequences)
+the least discrepancy is $3$. For $k=3$ there is also a short proof by
+hand, at the end of Section~\ref{sec:proof2}. The rest is about
+$k\ge 6$, where the proof is by chains. Chains are a known design, and
+Section~\ref{sec:chains} says what was known about them.
+
+\subsection{Chains}\label{sec:chains}
+
+In this section a \emph{path} on a set $X$ of $k$ symbols is a directed
+path that visits every element of $X$ exactly once; we write it as a
+word. An \emph{arc} is an ordered pair of two different symbols, and the
+arcs of a path are the pairs of consecutive symbols.
+
+\begin{definition}
+A \emph{chain} on $X$ is a list of $k$ paths $P_0,\dots,P_{k-1}$ on $X$
+such that
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $P_{i+1}$ starts with the last symbol of $P_i$, for all $i$
+modulo $k$, and
+\item every arc is an arc of exactly one $P_i$.
+\end{enumerate}
+\end{definition}
+
+The $k$ paths have $k(k-1)$ arcs together, as many as there are arcs. So
+for (b) it suffices that no arc occurs twice. In other words, a chain is
+a decomposition of the complete directed graph on $X$ into Hamiltonian
+paths that can be arranged in a closed sequence in which each path
+starts where the one before it ends. An example for $k=6$:
+\[
+  012345\quad 502143\quad 304152\quad 240351\quad 132054\quad 425310 .
+\]
+
+\begin{proposition}\label{prop:blocks}
+Let $P_0,\dots,P_{k-1}$ be a chain on $\Sigma$. Then every symbol is the
+last symbol of exactly one $P_i$ and the first symbol of exactly one
+$P_i$, and the cyclic word $P_0P_1\cdots P_{k-1}$ is a de Bruijn
+sequence of order $2$ with discrepancy $2$.
+\end{proposition}
+
+\begin{proof}
+A symbol $x$ occurs once in every path. By (b), for each of the $k-1$
+other symbols $y$ exactly one path has $x$ immediately followed by $y$.
+So $x$ has a successor in $k-1$ paths and is the last symbol of the one
+remaining path; in the same way it is the first symbol of exactly one
+path. The $k$ factors of length $2$ across the boundaries of the paths
+have the form $xx$ by (a), with $x$ the last symbol of a path, so they
+are the $k$ different words $xx$. With (b), every word of length $2$
+occurs exactly once.
+
+Let $a\ne c$ be symbols and $f$ a factor. A whole path has one $a$ and
+one $c$. Hence $|f|_a-|f|_c$ does not change if the whole paths inside
+$f$ are removed. What is left are at most two words, each a piece of one
+path, and a piece of a path has at most one $a$; this is also so when
+$f$ begins and ends in the same path and the two pieces are pieces of
+that path. So $|f|_a-|f|_c\le 2$.
+The factor $00$ gives the value $2$.
+\end{proof}
+
+\emph{Chains in the literature.} Chains are a classical object under
+another name. A review of the second version of this text pointed this
+out (Appendix~\ref{sec:history}). Write the last symbol of $P_{k-1}$
+once more in front of the word $P_0P_1\cdots P_{k-1}$. The result has
+$k^2+1$ symbols. After its first symbol it consists of $k$ blocks, each
+a permutation of the symbols, and by Proposition~\ref{prop:blocks} each
+of the $k^2$ ordered pairs of symbols, the pairs $xx$ included, occurs
+exactly once as a pair of successive symbols. This is the definition of
+a \emph{type 1 serially balanced sequence of index 1} and order $k$
+\cite[p.~495]{FO56}. Finney and Outhwaite introduced these sequences for
+the design of bioassays; their paper of 1956 refers to a note of 1955
+for the definition \cite{FO55}. Conversely, such a sequence without its
+first symbol is a chain. Its successive pairs are an Euler circuit of the
+complete directed graph with loops on the $k$ symbols, so its first and
+its last symbol are equal. No block has a pair $xx$, so the $k$ pairs
+$xx$ stand at the $k$ places where the first symbol meets the first
+block or a block meets the next one. This is (a), and (b) holds because
+every other pair occurs once.
+
+Finney and Outhwaite write that for $k=2$ the sequence is unique up to
+the names of the two letters, that ``systematic trial shows that no
+sequences of type 1 exist'' for $k=3,4,5$, and that for $k=6$ ``they are
+plentiful''. They print one sequence for $k=6$ \cite[p.~495]{FO56}; it
+is another chain than the one above. Sampford defines the sequence as a
+closed one, which is a chain read as a cyclic word
+\cite[p.~286]{Sam57}. He writes that ``no general theorems on existence,
+and no general methods of construction are known'', that Outhwaite has
+found several sequences for $k=6$ and he himself at least one for every
+$k$ from $6$ to $11$, and he prints sequences for $k=6,\dots,11$
+\cite[Section~7 and Table~3]{Sam57}. He also gives a construction of a
+sequence of order $2h$ from one of odd order $h$
+\cite[Section~8]{Sam57}; this is Lemma~\ref{lem:double}. So in 1957
+sequences were known for $k=2,6,7,8,9,10,11,14,18$ and $22$
+\cite[p.~291]{Sam57}. Sandved's paper constructs a sequence for every
+$k\equiv 2\pmod 4$ with $k\ge 6$ \cite[Section~2]{San60}. The program
+of Section~\ref{sec:checks} tests the printed sequences of \cite{FO56}
+and \cite{Sam57}, and it builds the squares of \cite{San60} and finds a
+chain for every such $k$ up to $598$. Later Nonyane and Theobald
+\cite{NT07} found sequences by computer for every $k$ from $6$ to $34$,
+and all of them for $k=6$ and $k=7$ \cite{The}. Their list of September
+2006, which belongs to \cite{The}, has one sequence for each of these
+$29$ values of $k$, and each of them is a chain: we tested the list with
+the function of the program that tests a chain. (The list is not among
+the files of this text. In our copy the last number of every row for
+$k=34$ is cut off; it is the number that is missing in the row.)
+Aguirre, who uses the sequences for experiments with
+magnetic resonance imaging, quotes $175\,588$ sequences for $k=7$ from
+them and prints their example for $k=6$ \cite[eq.~(7)]{Agu07}. It is the
+chain printed above, which is the first chain in the lexicographic
+order. Our program counts $175\,588$ chains with the first path
+$0123456$ and $324$ chains with the first path $012345$
+(Section~\ref{sec:checks}); for $k=6$ the manuscript of \cite{Agu07}
+that we read has $624$. The review of the revision 3.2, which could
+read \cite{NT07}, reports from that paper the list of the orders that
+were known before it (p.~341), the remark that its sequence for $k=6$
+is the first in the lexicographic order (p.~342), and the numbers $324$
+and $175\,588$ (p.~343); so $624$ is an error of that manuscript.
+In \cite{AMM11} these sequences are listed among the de Bruijn sequences
+of order $2$. There is also work on the ``balance'' and the
+``uniformity'' of de Bruijn sequences of order $2$ for experiments on
+reaction times \cite{HSB04,SBSH97}, to which \cite{GS22} points. These
+two measures are the sums of the positions of the symbols and the
+distances between successive occurrences of a symbol. Neither paper
+considers differences of counts or sequences that consist of
+permutations. The sequence of \cite[Algorithm~I]{HSB04}, which has the
+least value of the second measure, is the lexicographically least de
+Bruijn sequence of order $2$, at least for $k\le 30$
+(Section~\ref{sec:checks}). Its discrepancy is $k$, the largest possible
+(Section~\ref{sec:max}). So these measures and the discrepancy are
+different things; the review of the revision 3.2 pointed this out.
+
+So these parts of Section~\ref{sec:min} are not new: the chains
+themselves, their absence for $k=3,4,5$, their existence for
+$6\le k\le 34$ and for $k\equiv 2\pmod 4$, and
+Lemma~\ref{lem:double} with the plan of its proof. With Proposition~\ref{prop:blocks}, which adds
+the discrepancy, the known sequences prove Theorem~\ref{thm:order2} for
+$6\le k\le 34$ and for $k\equiv 2\pmod 4$, and the decompositions of
+Remark~\ref{rem:tuscan} give chains for further $k$. What
+Sections~\ref{sec:cycles} to~\ref{sec:proof2} add is one construction
+for every $k\ge 6$. In the language of the designs: a type 1 serially
+balanced sequence of index 1 exists for every order $k\ge 6$. Brooks,
+who prints the sequence for $k=6$ that is printed above, writes that
+these sequences ``do not exist for designs with certain numbers of
+conditions although this may only be the case for 3, 4, and 5
+conditions'' \cite{Bro12}. The construction shows that this is the
+case. We found no proof of it in the sources that we could read, and
+the two reviews that looked for one report that they found none. We
+could not read \cite{FO55} and \cite{NT07}; what is said above about
+the second comes from \cite{Agu07}, \cite{The} and the reviews.
+
+\subsection{Two lemmas on chains}
+
+The first lemma is a device of Tillson for decompositions into
+Hamiltonian paths \cite[pp.~69 and~71]{Til80}. What is added here is
+the order of the paths, which makes the decomposition a chain.
+
+\begin{lemma}\label{lem:rainbow}
+Let the arcs on a set $X$ of $k$ symbols be divided into $k-1$ directed
+Hamiltonian cycles, and let $Q=(q_0,q_1,\dots,q_{k-1})$ be a path on $X$
+that has exactly one arc in each of these cycles. For $0\le i\le k-2$
+let $P^{(i)}$ be the cycle of the arc $q_i\to q_{i+1}$ without that arc,
+which is a path from $q_{i+1}$ to $q_i$. Then
+$Q,P^{(k-2)},P^{(k-3)},\dots,P^{(0)}$ is a chain.
+\end{lemma}
+
+\begin{proof}
+$Q$ ends in $q_{k-1}$, where $P^{(k-2)}$ starts; $P^{(i)}$ ends in
+$q_i$, where $P^{(i-1)}$ starts; and $P^{(0)}$ ends in $q_0$, where $Q$
+starts. Each cycle gives all its arcs but one to its path, and $Q$
+consists of the $k-1$ arcs that were left out.
+\end{proof}
+
+\begin{lemma}\label{lem:lift}
+Let $P_0,\dots,P_{k-1}$ be a chain on $X$, let $0\le i_0<k$, and let
+$T=(t_0,\dots,t_{k-1})$ be a path on $X$ that ends where $P_{i_0}$ ends
+and has exactly one arc in each $P_i$ with $i\ne i_0$. Let $z$ be a new
+symbol. Replace, in every $P_i$ with $i\ne i_0$, its arc $u\to v$ of
+$T$ by $u\to z\to v$, and replace $P_{i_0}$ by the two paths $P_{i_0}z$
+and $zT$, in this order. The result is a chain on $X\cup\{z\}$.
+\end{lemma}
+
+\begin{proof}
+The new list has $k+1$ paths on $X\cup\{z\}$. The first and the last
+symbol of every $P_i$ with $i\ne i_0$ are unchanged; $P_{i_0}z$ starts
+like $P_{i_0}$ and ends in $z$; $zT$ starts in $z$ and ends like
+$P_{i_0}$. So (a) holds. The path $T$ has $k-1$ arcs, one in each of the
+$k-1$ paths $P_i$ with $i\ne i_0$, so none in $P_{i_0}$. Hence an arc
+inside $X$ that is not in $T$ stays in its path, and the arcs of $T$,
+which were removed from their paths, are in $zT$ and nowhere else. The
+arcs into $z$ come from $t_0,\dots,t_{k-2}$ and, in $P_{i_0}z$, from the
+last symbol of $P_{i_0}$, which is $t_{k-1}$. The arcs out of $z$ go to
+$t_1,\dots,t_{k-1}$ and, in $zT$, to $t_0$. So no arc occurs twice.
+\end{proof}
+
+\subsection{A decomposition into cycles}\label{sec:cycles}
+
+Let $m\ge 2$ and $X=\Z_{2m}\cup\{\infty\}$, a set of $2m+1$ symbols. In
+the rest of Section~\ref{sec:min} the letter $N$ stands for $2m$. For
+$i\in\Z_N$ let
+\[
+  C_i=(\infty,\ i,\ i-1,\ i+1,\ i-2,\ i+2,\ \dots,\ i-(m-1),\ i+(m-1),\ i-m),
+\]
+read as a directed cycle that returns from $i-m$ to $\infty$. This is
+the classical zigzag decomposition of Walecki with both directions of
+every edge. Up to the reflection $x\mapsto -x$ of $\Z_N$, the $C_i$ are
+the rows of Williams' row-complete Latin square of order $N$, closed
+through the symbol $\infty$; in this form they are used in \cite{Til80}.
+The \emph{step} of an arc $x\to x'$ of $\Z_N$ is $x'-x$.
+
+\begin{lemma}\label{lem:colours}
+Every arc on $X$ lies in exactly one cycle $C_i$; we call $i$ its
+\emph{colour}. For $x\in\Z_N$ the colour of
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item $\infty\to x$ is $x$, and the colour of $x\to\infty$ is $x+m$;
+\item $x\to x+2r$ with $1\le r\le m-1$ is $x+r$;
+\item $x\to x+1-2r$ with $1\le r\le m$ is $x-r+1$.
+\end{itemize}
+In particular, for the steps used below (with $m\ge 3$ for the steps
+$5$ and $4$, and $m\ge 4$ for the steps $7$ and $-7$):
+\begin{center}
+\begin{tabular}{l|cccccccc}
+step & $5$ & $-1$ & $2$ & $4$ & $7$ & $-3$ & $1$ & $-7$\\\hline
+colour & $x+m+3$ & $x$ & $x+1$ & $x+2$ & $x+m+4$ & $x-1$ & $x+m+1$ & $x-3$
+\end{tabular}
+\end{center}
+The map $x\mapsto x+d$ of $\Z_N$, with $\infty$ fixed, maps $C_i$ onto
+$C_{i+d}$.
+\end{lemma}
+
+\begin{proof}
+$C_i$ visits $\infty$, $i$, the $2(m-1)$ different elements $i\pm r$
+with $1\le r\le m-1$, and $i-m$, so it is a Hamiltonian cycle. Its arcs
+inside $\Z_N$ are $i+r-1\to i-r$ for $1\le r\le m$, with the step
+$1-2r$, and $i-r\to i+r$ for $1\le r\le m-1$, with the step $2r$. The
+steps $1-2r$ are the $m$ odd residues, and the steps $2r$ are the $m-1$
+even residues other than $0$. So an arc $x\to x+d$ of $\Z_N$ lies in
+$C_i$ for exactly one $i$: if $d=1-2r$ then $x=i+r-1$, and if $d=2r$
+then $x=i-r$. The arc $\infty\to x$ lies only in $C_x$ and the arc
+$x\to\infty$ only in $C_{x+m}$. The table follows with $r=m-2$ for the
+step $5$, $r=1$ for $-1$, $r=1$ for $2$, $r=2$ for $4$, $r=m-3$ for
+$7$, $r=2$ for $-3$, $r=m$ for $1$ and $r=4$ for $-7$, using
+$-m=m$ in $\Z_N$. The last statement is clear from the definition.
+\end{proof}
+
+\subsection{\texorpdfstring{The case $k\equiv 3\pmod 4$}{The case k = 3 mod 4}}\label{sec:k3}
+
+Let $m\ge 3$ be odd and $N=2m$; we construct a chain on the $2m+1$
+symbols of $X$. Define $g_0,\dots,g_{N-1}\in\Z_N$ by
+\[
+  g_{2j}=4j,\qquad g_{2j+1}=4j+5\qquad(0\le j<m).
+\]
+Since $m$ is odd, $4j$ runs through the even residues, so the $g_i$ are
+all residues, and $g_{2m}=g_0$ if the definition is continued. Hence
+$(g_0,g_1,\dots,g_{N-1})$ is a directed Hamiltonian cycle of $\Z_N$ with
+the steps $5$ and $-1$ in turn. By Lemma~\ref{lem:colours} the arc
+$g_{2j}\to g_{2j+1}$ has the colour $4j+m+3$ and the arc
+$g_{2j+1}\to g_{2j+2}$ has the colour $4j+5$. As $m+3$ is even, the
+first kind has every even colour once and the second kind every odd
+colour once.
+
+Remove the three arcs
+\[
+  g_0\to g_1=(0\to 5),\qquad g_m\to g_{m+1}=(3\to 2),\qquad
+  g_{N-1}\to g_0=(1\to 0),
+\]
+whose colours are $m+3$, $3$ and $1$. What is left are the paths
+$g_1\cdots g_m$ from $5$ to $3$ and $g_{m+1}\cdots g_{N-1}$ from $2$ to
+$1$, and the vertex $0$. Let
+\[
+  Q=(0,\ g_{m+1},\dots,g_{N-1},\ g_1,\dots,g_m,\ \infty)
+   =(0,\ 2\pto 1,\ 5\pto 3,\ \infty),
+\]
+where $2\pto 1$ and $5\pto 3$ stand for the two paths just named. The
+three new arcs of $Q$ are $0\to 2$ with the colour $1$, $1\to 5$ with
+the colour $3$, and $3\to\infty$ with the colour $m+3$. So $Q$ is a path
+on $X$ with exactly one arc of each colour, and Lemma~\ref{lem:rainbow}
+gives a chain on $2m+1$ symbols. For $m=3$ the path is
+$Q=(0,2,1,5,4,3,\infty)$.
+
+From now on $P_c$ denotes the path that is left of $C_c$ when the arc of
+$Q$ of the colour $c$ is removed. The chain consists of $Q$ and the
+paths $P_c$, $c\in\Z_N$.
+
+\subsection{\texorpdfstring{The cases $k\equiv 0$ and $k\equiv 1\pmod 4$}{The cases k = 0 and k = 1 mod 4}}\label{sec:k01}
+
+Let $m\ge 5$ be odd, so that $N=2m\ge 10$ and $N$ divides none of
+$1,2,3,4,5,6,8,12$. We construct chains on $2m+2$ and on $2m+3$ symbols
+from the chain of Section~\ref{sec:k3}. A path is determined by the
+successor of each of its symbols. In $Q$ the successor of $x\in\Z_N$ is
+\[
+  x+5\ (x\text{ even},\,x\ne 0),\qquad x-1\ (x\text{ odd},\,x\ne 1,3),
+  \qquad 0\to 2,\quad 1\to 5,\quad 3\to\infty .
+\]
+
+\emph{One more symbol.} Let $Q'$ be the path $Q$ with $3$ added to every
+element of $\Z_N$. By the last statement of Lemma~\ref{lem:colours},
+$Q'$ has one arc of each colour. It goes from $3$ to $\infty$, and the
+successor of $x$ in $Q'$ is
+\[
+  x+5\ (x\text{ odd},\,x\ne 3),\qquad x-1\ (x\text{ even},\,x\ne 4,6),
+  \qquad 3\to 5,\quad 4\to 8,\quad 6\to\infty .
+\]
+$Q$ and $Q'$ have no arc in common. For even $x$ the step is $5$ or (for
+$x=0$) $2$ in $Q$, and in $Q'$ it is $-1$ or (for $x=4$) $4$, or the
+successor is $\infty$ (for $x=6$). For odd $x$ the step in $Q$ is $-1$
+or (for $x=1$) $4$, or the successor is $\infty$ (for $x=3$), and in
+$Q'$ it is $5$ or (for $x=3$) $2$. So a symbol whose successor is
+$\infty$ in one of the two paths has a successor in $\Z_N$ in the other,
+and the two steps at one symbol differ by $6$, $3$ or $1$, which $N$
+does not divide.
+
+So the arc of $Q'$ of the colour $c$ is an arc of $P_c$. As $Q'$ ends in
+$\infty$ like $Q$, Lemma~\ref{lem:lift} applies to the chain of
+Section~\ref{sec:k3}, with $Q$ as the path that is replaced, $T=Q'$ and
+a new symbol $z$. The result is a chain on $2m+2$ symbols. It consists
+of $Qz$, $zQ'$ and the paths $P'_c$, where $P'_c$ is $P_c$ with $z$ put
+into the arc of $Q'$ of the colour $c$.
+
+\emph{Two more symbols.} Define $w_0,\dots,w_{N-1}\in\Z_N$ by
+\[
+  w_{2j}=4j+1,\qquad w_{2j+1}=4j+8\qquad(0\le j<m).
+\]
+As before this is a directed Hamiltonian cycle of $\Z_N$, with the steps
+$7$ and $-3$ in turn. The arc $w_{2j}\to w_{2j+1}$ has the colour
+$4j+m+5$ and the arc $w_{2j+1}\to w_{2j+2}$ has the colour $4j+7$, so
+again every colour occurs once. Remove the four arcs
+\begin{gather*}
+  w_0\to w_1=(1\to 8),\qquad w_1\to w_2=(8\to 5),\\
+  w_m\to w_{m+1}=(6\to 3),\qquad w_{N-1}\to w_0=(4\to 1),
+\end{gather*}
+whose colours are $m+5$, $7$, $5$ and $3$. What is left are the paths
+$w_2\cdots w_m$ from $5$ to $6$ and $w_{m+1}\cdots w_{N-1}$ from $3$ to
+$4$, and the vertices $1$ and $8$. Let
+\[
+  R=(\infty,\ w_{m+1},\dots,w_{N-1},\ w_2,\dots,w_m,\ w_1,\ w_0)
+   =(\infty,\ 3\pto 4,\ 5\pto 6,\ 8,\ 1).
+\]
+Its four new arcs are $\infty\to 3$ with the colour $3$, $4\to 5$ with
+the colour $m+5$, $6\to 8$ with the colour $7$, and $8\to 1$, of step
+$-7$, with the colour $5$. So $R$ is a path on $X$ from $\infty$ to $1$
+with exactly one arc of each colour. The successor of $x\in\Z_N$ in $R$
+is
+\[
+  x+7\ (x\text{ odd},\,x\ne 1),\quad x-3\ (x\text{ even},\,x\ne 4,6,8),
+  \quad 4\to 5,\quad 6\to 8,\quad 8\to 1,
+\]
+and $1$ has none.
+
+$R$ has no arc in common with $Q$ or $Q'$. For odd $x\ne 1$ the step is
+$7$ in $R$, against $-1$ or the successor $\infty$ in $Q$ and $5$ or
+$2$ in $Q'$. For even $x\ne 4,6,8$ it is $-3$ in $R$, against $5$ or $2$
+in $Q$ and $-1$ in $Q'$. For $x=4$ it is $1$, against $5$ and $4$. For
+$x=6$ it is $2$, against $5$ and the successor $\infty$. For $x=8$ it is
+$-7$, against $5$ and $-1$. The differences of the steps that are
+compared are $8$, $2$, $5$, $4$, $3$, $12$ and $6$, and $N$ divides none
+of them. Finally $R$ leaves $\infty$, which $Q$ and $Q'$ do not.
+
+Now let $T=(\infty,\ z,\ 3\pto 4,\ 5\pto 6,\ 8,\ 1)$ be $R$ with $z$ put
+into its first arc. The arc $\infty\to z$ is in $Qz$ and the arc
+$z\to 3$ is in $zQ'$. Every other arc of $T$ is an arc of $R$ of a
+colour $c\ne 3$; it lies in $C_c$, it is not in $Q$, so it lies in
+$P_c$, and it is not in $Q'$, so it lies in $P'_c$. Hence $T$ has
+exactly one arc in each path of the chain except $P'_3$. The path $P_3$
+is $C_3$ without the arc $1\to 5$ of $Q$, so $P_3$ and $P'_3$ end in
+$1$, where $T$ ends. Lemma~\ref{lem:lift} applies, with $P'_3$ as the
+path that is replaced and a second new symbol, and gives a chain on
+$2m+3$ symbols.
+
+\subsection{\texorpdfstring{The case $k\equiv 2\pmod 4$}{The case k = 2 mod 4}}\label{sec:k2}
+
+The next lemma is Sampford's, and so is the plan of its proof
+\cite[Section~8]{Sam57}. He divides the $2h$ letters into two sets of
+$h$. In $h$ of the blocks the letters come from the two sets in turn,
+in the order of two orthogonal cyclic latin squares; these blocks
+contain all pairs of letters from different sets but $h$. Each of the
+other $h$ blocks consists of a block of the given sequence on one set
+and a block of it on the other set, which meet in one of the missing
+pairs. He shows this for $h=7$ and gives no proof. The GPT agent found
+the construction below before we knew of this literature. It has the
+same two kinds of blocks, with the two sets in exchanged roles, and the
+proof is for every odd $h$. For $k\equiv 2\pmod 4$ there is also the
+direct construction of Sandved.
+
+\begin{lemma}\label{lem:double}
+If $h$ is odd and there is a chain on $h$ symbols, there is a chain on
+$2h$ symbols.
+\end{lemma}
+
+\begin{proof}
+By Proposition~\ref{prop:blocks} the symbols can be named so that the
+chain is $D_0,\dots,D_{h-1}$ on $\Z_h$, where $D_i$ goes from $i$ to
+$i+1$. Take two copies $\{A_i\}$ and $\{B_i\}$ of $\Z_h$. For
+$i,j\in\Z_h$ let
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item $L_i$ be the path $D_i$ on the copy $A$, from $A_i$ to $A_{i+1}$,
+then the arc $A_{i+1}\to B_{i+3}$, then the path $D_{i+3}$ on the copy
+$B$, from $B_{i+3}$ to $B_{i+4}$;
+\item $S_j$ be the path
+$B_j,A_j,B_{j+1},A_{j+2},B_{j+2},A_{j+4},\dots,B_{j+h-1},A_{j+2(h-1)}$,
+in which the index of $B$ grows by $1$ and the index of $A$ by $2$.
+\end{itemize}
+$S_j$ visits every $A_i$ because $h$ is odd; it goes from $B_j$ to
+$A_{j-2}$. Its arcs are $B_{j+t}\to A_{j+2t}$ for $0\le t\le h-1$ and
+$A_{j+2t}\to B_{j+t+1}$ for $0\le t\le h-2$. The first kind has the
+form $B_x\to A_{x+t}$, and for a fixed $t$ every $x$ occurs once when
+$j$ varies; so the $S_j$ contain every arc from $B$ to $A$ once. The
+second kind has the form $A_x\to B_{x+1-t}$, where $1-t$ takes every
+value except $2$; so the $S_j$ contain every arc $A_x\to B_{x+d}$ with
+$d\ne 2$ once. The $L_i$ contain every arc inside $A$ and every arc
+inside $B$ once, because the $D_i$ form a chain, and every arc
+$A_x\to B_{x+2}$ once. So (b) holds for the $2h$ paths. $L_i$ ends in
+$B_{i+4}$, where $S_{i+4}$ starts, and $S_{i+4}$ ends in $A_{i+2}$,
+where $L_{i+2}$ starts. Since $h$ is odd, the list
+$L_0,S_4,L_2,S_6,L_4,\dots,L_{2(h-1)},S_{2(h-1)+4}$ contains every
+$L_i$ and every $S_j$ once, and its last path ends in $A_0$.
+\end{proof}
+
+\subsection{\texorpdfstring{The proof of Theorem~\ref{thm:order2}}{The proof of Theorem 2}}\label{sec:proof2}
+
+The cases $k\le 5$ were treated by machine at the beginning of the
+section. By Proposition~\ref{prop:blocks} it now suffices to find a
+chain on $k$ symbols for every $k\ge 6$. For $k\in\{6,8,9,10\}$ these
+lists are chains, which is checked directly; they were found by a
+search, and the first one was known (Section~\ref{sec:chains}):
+{\small
+\begin{verbatim}
+ k=6:   012345 502143 304152 240351 132054 425310
+ k=8:   01234567 70213546 60314275 50416372 20536174 43062571
+        15264073 32476510
+ k=9:   012345678 802135476 603142587 704152683 305172864 406185732
+        246381075 508436271 165374820
+ k=10:  0123456789 9021354687 7031425986 6041527938 8051624973
+        3061729485 5074369281 1957632084 4096537182 2647583910
+\end{verbatim}
+}
+\noindent Section~\ref{sec:k3} with $m=(k-1)/2$ covers every
+$k\equiv 3\pmod 4$ from $7$ on. Section~\ref{sec:k01} with
+$m=(k-2)/2$ covers every $k\equiv 0\pmod 4$ from $12$ on, and with
+$m=(k-3)/2$ every $k\equiv 1\pmod 4$ from $13$ on; it does not cover
+$k=8$ and $k=9$, because for $m=3$ the paths $Q$ and $Q'$ have arcs in
+common. So there is a chain on $h$ symbols for every odd $h\ge 7$, and
+Lemma~\ref{lem:double} covers every $k=2h\equiv 2\pmod 4$ from $14$
+on. \qed
+
+\emph{The case $k=3$ by hand.} Suppose that $x$ is a de Bruijn sequence
+of order $2$ over $\{0,1,2\}$ with discrepancy $2$. Every symbol $b$
+occurs three times in $x$: twice in the factor $bb$, and once more, not
+next to that factor, because $bb$ occurs only once. Call the factor
+$bb$ the \emph{double} and the third occurrence the \emph{single} of
+$b$. These six pieces follow each other around $x$ and contain every
+position of $x$.
+
+Let $a\ne c$ be two symbols. Go around $x$ once and keep a sum that
+grows by $1$ at every $a$ and falls by $1$ at every $c$. It returns to
+its first value, so the largest value of $|f|_a-|f|_c$ over the factors
+$f$ is the difference between the largest and the smallest value of the
+sum, and this is at most $2$. The double of $a$ raises the sum by $2$:
+it leads from the smallest value to the largest. In the same way the
+double of $c$ leads from the largest value to the smallest. Take the
+four pieces of $a$ and $c$ in their order, beginning with the double of
+$a$. The second piece cannot raise the sum. If it is the double of
+$c$, the sum is at its smallest value, the third piece must be the
+single of $a$, and the single of $c$ is the fourth. If it is the single
+of $c$, the double of $c$ cannot follow, because the sum is not at its
+largest value; so the single of $a$ follows, and the double of $c$ is
+the fourth. In both cases the pieces of $a$ alternate with the pieces
+of $c$ around $x$.
+
+The two pieces of $0$ cut the cyclic order of the six pieces into two
+parts. Each part has exactly one piece of $1$ and exactly one piece of
+$2$, because these alternate with the pieces of $0$. The pieces of $1$
+and of $2$ alternate as well, so they stand in the same order in both
+parts. Hence the six pieces belong to the symbols $0,1,2,0,1,2$ in
+turn, or to $0,2,1,0,2,1$. In the first case the factors of length $2$
+that begin in one piece and end in the next are $01$, $12$, $20$, $01$,
+$12$, $20$; in the second case they are $02$, $21$ and $10$, each
+twice. Both contradict the definition of a de Bruijn sequence. So no
+such $x$ exists. Since $D(3,2)=3$ by Theorem~\ref{thm:max}, each of the
+$24$ de Bruijn sequences of order $2$ over three symbols has the
+discrepancy $3$.
+
+\begin{remark}\label{rem:tuscan}
+A decomposition of the complete directed graph on $k$ vertices into
+$k$ Hamiltonian paths is a Tuscan square of order $k$ \cite{GT85}. By
+(b) alone every symbol is the first symbol of exactly one path and the
+last symbol of exactly one path, so one more vertex turns the paths into
+a decomposition of the complete directed graph on $k+1$ vertices into
+Hamiltonian cycles, and back. For even $k\ge 4$ such a decomposition is
+given by Lemma~\ref{lem:colours} with $m=k/2$, for $k=2$ by the two
+directions of a triangle, and for odd $k\ge 7$ it exists by Tillson's
+theorem \cite{Til80}; for $k=3$ and $k=5$ there is none. Condition (a)
+of a chain is an additional requirement. The map that sends the first
+symbol of each path to its last symbol is a permutation of the symbols,
+and the paths can be ordered as a chain exactly if this permutation is
+one cycle. Sampford has this correspondence in the form of a latin
+square of side $k+1$ that he associates with a sequence; the property of
+one cycle is his condition (ii), and he notes that the additional
+letter can often be chosen in several ways \cite[Section~9]{Sam57}. For
+the paths that Lemma~\ref{lem:colours} gives for even $k$
+it is $x\mapsto x+k/2$, a product of transpositions. A complete search
+finds no chain for $k=3$, $4$ and $5$, as was known
+(Section~\ref{sec:chains}), so the sequences of discrepancy $2$ for
+$k=5$ are of another kind. There are $240$ of them: the $120$ renamings
+of the sequence of Section~\ref{sec:min} and the $120$ renamings of its
+reversal (Section~\ref{sec:checks}).
+
+Tillson's proof and this section are closer than the two statements
+suggest. Lemma~\ref{lem:rainbow} without the order of the paths is
+Tillson's device, and for $k\ge 7$ with $k\equiv 3\pmod 4$ the paper
+applies it to the cycles $C_i$, up to the reflection named in
+Section~\ref{sec:cycles} \cite[Proposition~2]{Til80}: the cycles there
+are the rows of Williams' square of order $k-1$, closed through one
+more symbol, and the path with one arc in each of them is the cycle of the
+arcs of one fixed step with four arcs removed and four others added.
+The path $Q$ of Section~\ref{sec:k3} is another such path; it is a
+cycle with the steps $5$ and $-1$ in turn, with three arcs removed and
+three others added. Tillson has no use for an order of the paths, but
+by Lemma~\ref{lem:rainbow} every decomposition that this device
+produces can be ordered as a chain: the path first, then what is left
+of the cycles, in the reverse order of the arcs of the path. So the
+paths of \cite[Proposition~2]{Til80} can be ordered as a chain on $k$
+symbols for every $k\ge 7$ with $k\equiv 3\pmod 4$, and those of the
+example on nine vertices \cite[Fig.~1]{Til80} as a chain on $9$ symbols;
+with Proposition~\ref{prop:blocks} these are sequences of discrepancy
+$2$. The program of Section~\ref{sec:checks} checks the two conditions
+for $k\le 599$ and for the example.
+
+For $k\equiv 1\pmod 4$ with $k\ge 13$ Tillson uses a doubling
+\cite[Proposition~4]{Til80}, which is not the construction of
+Lemma~\ref{lem:double}. It starts from a decomposition of the complete
+directed graph on a set $S$ of $h$ vertices, $h$ odd, into Hamiltonian
+paths, and from a copy $\bar S$ of $S$. A cycle of the first kind
+consists of one of the paths, the arc from its last vertex $t$ to the
+copy $\bar t$, the copy of the path in the reverse direction, and the
+arc from the copy $\bar s$ of its first vertex $s$ back to $s$. The arcs
+between $u$ and $\bar w$ with $u\ne w$, in both directions, are divided
+into $h-1$ Hamiltonian cycles of the second kind
+\cite[Proposition~3]{Til80}. Together these are $2h-1$ Hamiltonian
+cycles on $2h$ vertices. Remove a vertex $v\in S$. The paths that are
+left begin and end in the two neighbours of $v$ in their cycles. In a
+cycle of the first kind these neighbours are in $S$ or equal to
+$\bar v$. In a cycle of the second kind they are in $\bar S$ and
+different from $\bar v$. So a path of the second kind ends in a vertex
+in which no path of the first kind begins. In an order with (a) every
+path after a path of the second kind is therefore of the second kind,
+and the paths of the first kind are never reached. Hence the paths
+cannot be ordered as a chain, whatever the paths on $S$ and the cycles
+of the second kind are; for $v\in\bar S$ the same holds with $S$ and
+$\bar S$ exchanged. The program of Section~\ref{sec:checks} confirms
+this for six values of $h$.
+
+Condition (a),
+Proposition~\ref{prop:blocks}, Lemma~\ref{lem:lift} with the paths $Q'$
+and $R$, and Lemma~\ref{lem:double} are not in \cite{Til80}. Condition
+(a) and Lemma~\ref{lem:double} are in the literature on
+serially balanced sequences (Section~\ref{sec:chains}). Condition (a)
+also occurs in topological graph theory. Take an embedding of the
+complete graph on $k+1$ vertices in an orientable surface in which the
+boundary of every face is a Hamiltonian cycle, and remove one vertex:
+the faces become the paths of a chain on $k$ symbols. This step is in
+the proof of \cite[Theorem~5.4]{ES14}. Such an embedding has the
+property of a chain at every vertex and not only at one. By
+\cite[Section~5]{ES14} embeddings of this kind are known for
+$k+1=2^p+2$ with $p\ge 3$ and for further orders that are obtained from
+these, and there is none for $k+1=6$ and $k+1=7$, although there is a
+chain on $6$ symbols.
+
+Etzion calls the device of Lemma~\ref{lem:rainbow} the \emph{Cutting
+Method} and ascribes its idea to Tillson \cite[p.~261]{Etz91}; the
+review of the second version pointed to this paper. He applies it to
+the multiplication table modulo a prime $p$: every row is shifted
+cyclically by half its length, and with a new symbol in front it is
+read as a cycle on $p$ symbols. He gives a path with one arc in each of
+these cycles for every prime $p\equiv 3\pmod 4$
+\cite[Theorem~1]{Etz91}, for every prime for which a certain procedure
+produces $p-1$ different residues \cite[Theorem~2]{Etz91}, and for the
+Mersenne primes \cite[Theorem~3]{Etz91}. As they are printed, the first
+and the third of these statements include $p=3$, and the second
+includes $p=3$ and $p=5$. For these primes they do not hold, because
+there is no Tuscan square of order $3$ or $5$; the review of the
+revision 3.2 noticed this. We use them for $p\ge 7$. Below $100\,000$
+the primes $p\equiv 1\pmod 4$ of the second kind are $13$, $61$, $97$,
+$6553$ and $7873$ \cite[p.~267]{Etz91}. For $p\ge 7$ the result is a
+Tuscan square of order $p$ in each case. Etzion has no use for an order of the rows either, but by
+Lemma~\ref{lem:rainbow} the rows of each of these squares can be ordered
+as a chain on $p$ symbols. The program of Section~\ref{sec:checks}
+builds the squares of the first two theorems for $p<600$, compares two
+squares with the printed ones, and checks the chains.
+\end{remark}
+
+\subsection{Explicit sequences for five further cases}\label{sec:cells}
+
+The following cyclic words are de Bruijn sequences of order $n$ with
+discrepancy $n$. For $(k,n)=(3,3)$, $(3,4)$ and $(4,3)$ the value $n$ is
+in Table~2 of \cite{ABMPS}; the sequences are printed here so that these
+cases can be checked directly. The cases $(3,5)$ and $(5,3)$ are blank
+in that table.
+
+{\small\begin{verbatim}
+ (3,3)  000221211010202100122201112
+
+ (3,4)  00001202120102101122100211212200220121020011110222
+        0201100101222211010002022121112
+
+ (4,3)  00021213323100113201220333120200311102322301013130
+        22210303211233
+
+ (3,5)  00220102011122102212001211200020022111110202220110
+        01001222221102101010001202202210111121002020212010
+        02112122210000112220011011022220210011101221122000
+        00222121210200101121110002122122020001021112020101
+        2120211010220020120112012201210120021021211
+
+ (5,3)  20214042133301221041442331000431212324401304032114
+        32300142220343411134020023141242430334201101022344
+        4103024131322400311204433
+\end{verbatim}}
+
+\noindent The first three were found by a depth-first search that gives
+up a prefix as soon as the running difference of two symbols has a range
+above $n$. The last two were found by simulated annealing over the Euler
+circuits of $G_{n-1}$: a move exchanges the two closed walks between
+three consecutive visits of the circuit to one vertex, and the cost is
+the sum of $(\text{range}-n)^2$ over the pairs of symbols whose running
+differences have a range above $n$. Neither search found sequences for
+$(k,n)=(4,4)$, $(6,3)$ and $(3,6)$ in the time we gave it, which says
+nothing about their existence.
+
+With this, the conjecture of \cite{ABMPS} is known to hold for $k=2$,
+for $n\le 2$, and for $(k,n)\in\{(3,3),(3,4),(3,5),(4,3),(5,3)\}$.
+
+\section{Uniformly random spanning in-trees}\label{sec:tree}
+
+A \emph{spanning in-tree} of a directed graph with the root $r$ is a set
+of edges that has exactly one edge out of every vertex other than $r$,
+no edge out of $r$, and no directed cycle; then it has a unique path
+from every vertex to $r$. By the BEST theorem \cite{AB51}, a uniformly
+random spanning in-tree of $G_{n-1}$ with a fixed root, together with
+independent uniformly random orders of the other edges out of the
+vertices, gives a uniformly random de Bruijn sequence of order $n$;
+Corollary~\ref{cor:seq} says which edges are ordered, also at the root
+(see also \cite{SG25}). The problem is the tree. Fernandez de la Vega
+and Gu\'enoche used this correspondence in 1977 to generate uniformly
+random de Bruijn sequences \cite{FG77}: they draw one random edge out of
+every vertex other than the root, and they repeat this until the edges
+form a tree, which takes $V$ attempts on average for a de Bruijn graph
+with $V$ vertices. The method used in \cite{SG25}, which goes back to Kandel, Matias,
+Unger and Winkler \cite{KMUW96}, is a random walk against the edges
+until every vertex has been visited.
+
+Let $m\ge 1$ and let $V=k^m$ be the number of vertices of $G_m$. There
+are $(k!)^{V}/(kV)$ de Bruijn sequences of order $m+1$ \cite{AB51}. By
+the BEST theorem this is $((k-1)!)^{V}$ times the number of spanning
+in-trees of $G_m$ with a given root, which is therefore
+$k^V/(kV)=k^{\,V-m-1}$.
+
+\subsection{The bijection of Bidkhori and Kishore}\label{sec:bk}
+
+The \emph{line graph} of a directed graph $G$ has the edges of $G$ as
+its vertices and an edge from $e$ to $f$ whenever $f$ starts where $e$
+ends. The graph $G_j$ is the line graph of $G_{j-1}$: the edge from $f$
+to $g$ of the line graph is the word $fb$, where $b$ is the last symbol
+of $g$. Let $G$ be a directed graph in which every vertex has an edge
+coming in; loops and several edges with the same start and end are
+allowed. Fix a total order on the edges of $G$. A \emph{tree array} of
+$G$ consists of a spanning in-tree $T$ of $G$ with some root $r$ and,
+for every vertex $v$, a list $l_v$ of as many entries as $v$ has edges
+coming in: all entries but the last are arbitrary edges out of $v$, with
+repetitions allowed, and the last entry is the edge of $T$ out of $v$,
+or a mark $\Omega$ if $v=r$. The map $\sigma$ of \cite[Section~3]{BK}
+turns a tree array into a set $T'$ of edges of the line graph. In our
+words:
+
+\begin{quote}
+Start with $T'$ empty. Repeat: among the edges of $G$ that have not
+been taken and of which no copy is left in the list of the vertex where
+they start, take the smallest one, $f$. Remove the first entry $g$ from
+the list of the vertex where $f$ ends. If $g=\Omega$, stop. Otherwise
+add the edge from $f$ to $g$ to $T'$.
+\end{quote}
+
+\begin{theorem}[Bidkhori and Kishore {\cite[Section~3]{BK}}]\label{thm:bk}
+The map $\sigma$ is a bijection from the tree arrays of $G$ onto the
+spanning in-trees of the line graph of $G$, with all possible roots.
+\end{theorem}
+
+The root of $\sigma(T,l)$ is the edge that removes $\Omega$, because it
+is the only vertex of the line graph without an edge of $T'$ going out.
+It ends in the root of $T$.
+
+Bidkhori and Kishore apply $\sigma$ to the graphs $G_j$ and obtain a
+bijection between the binary words of length $2^{n-1}$ and the binary de
+Bruijn sequences of order $n$, counted with their $2^n$ rotations
+\cite[Theorem~4.2]{BK}. So $2^{n-1}$ random bits already give a
+uniformly random binary de Bruijn sequence with a random starting point.
+The arXiv version of their paper, which is the one we read, does not
+consider random generation or the cost of $\sigma$, and the abstract of
+the published version does not mention them; we could not read the
+published text. Two small additions
+make the map fit Q3: the root can be fixed, and $\sigma$ can be
+evaluated in linear time.
+
+For the binary alphabet there is a second bijection, which we found
+after the third version of this text (Appendix~\ref{sec:history}). Let
+$N$ be a directed graph with $M$ vertices in which two edges come into
+every vertex and two go out. Rukavicka \cite[Proposition~3.1]{Ruk19}
+maps the pairs of an Euler circuit of $N$ and a binary word of length
+$M-1$ onto the Euler circuits of the line graph of $N$, in $M-1$ steps
+that each change the circuit at one vertex. Along the graphs $G_j$ this
+gives a bijection from the binary words of length $2^{n-1}-n$ onto the
+binary de Bruijn sequences of order $n$ that begin with $0^n$
+\cite[Proposition~1.1]{Ruk19}. It uses no trees. But for $k=2$ the Euler
+circuits of $G_{n-1}$ correspond to its spanning in-trees with a fixed
+root by the BEST theorem, so the two sides are those of
+Theorem~\ref{thm:sample} and of the last sentence of
+Corollary~\ref{cor:seq}. That paper is about alphabets of two symbols
+only, and it does not consider random generation or the cost of its
+map.
+
+\begin{lemma}[the root]\label{lem:root}
+Let $G$ be as in Theorem~\ref{thm:bk}, and let $e$ be an edge of $G$
+from $s$ to $t$ such that $t$ has another edge coming in. Let $H$ be the
+graph that is obtained from $G$ when the end of $e$ is moved to a new
+vertex $z$; the edges keep their order. Then $\sigma$ for $H$ is a
+bijection from the tree arrays of $H$ onto the spanning in-trees of the
+line graph of $G$ with the root $e$. A tree array of $H$ is given by a
+spanning in-tree $T$ of $G$ with the root $s$ and by lists as follows.
+The list of $z$ is $(\Omega)$. The list of $t$ has one entry less than
+$t$ has edges coming in in $G$, and the list of every other vertex of
+$G$ has as many entries as the vertex has edges coming in. In the lists
+of the vertices of $G$ all entries but the last are arbitrary edges out
+of the vertex. The last entry is $e$ in the list of $s$, and the edge of
+$T$ out of the vertex in the list of every other vertex of $G$.
+\end{lemma}
+
+\begin{proof}
+Every vertex of $H$ has an edge coming in: $z$ has the edge $e$, the
+vertex $t$ has an edge other than $e$, and nothing has changed at the
+other vertices. So Theorem~\ref{thm:bk} applies to $H$: it asks for an
+edge into every vertex and for nothing about the edges out of a vertex
+\cite[Theorem~3.1]{BK}. No edge of $H$ starts in $z$. Hence a spanning in-tree of $H$ has the root $z$ and
+contains $e$, the only edge into $z$, and without $e$ it is a spanning
+in-tree of $G$ with the root $s$. Conversely $T\cup\{e\}$ is a spanning
+in-tree of $H$ for every spanning in-tree $T$ of $G$ with the root $s$.
+The edges out of a vertex are the same in $G$ and in $H$. This gives the
+tree arrays of $H$ as stated, also when $s=t$. The line graph of $H$ has
+the same vertices as the line graph of $G$, namely the edges, and the
+same edges except those that start in $e$, because no edge of $H$
+starts where $e$ ends. So a spanning in-tree of the line graph of $H$
+has the root $e$, and these trees are exactly the spanning in-trees of
+the line graph of $G$ with the root $e$.
+\end{proof}
+
+The lemma is a bijective form of the count of the spanning in-trees of a
+line graph with a given root, a theorem of Knuth
+\cite[Section~4]{Orl78}, \cite[Theorem~2.3]{Lev11}. The first two
+versions of this text had a lemma for the root $0^j$ of $G_j$ only,
+which is the case of a loop $e$. The device of the new vertex, with its
+proof, is due to the review of the second version
+(Appendix~\ref{sec:history}). A graph of this kind is already in
+Orlin's proof of the count. He merges the vertices of the line graph
+that are edges of $G$ with the same end, which gives $G$ again, but he
+keeps the root edge apart as a vertex with one edge coming in. The
+result is $H$ with further edges out of the new vertex, which no tree
+with this root contains, and his Lemma~3 is the correspondence of the
+trees that the proof above uses \cite[Section~4, Case~3]{Orl78}.
+
+Orlin's proof contains more, as the review of the revision 3.2 pointed
+out: read as a map, it is a bijection for a given root that needs
+neither $\sigma$ nor tree arrays. Its Proposition~3 is about two
+vertices $a$ and $b$ with the same edges going out, say $d$ of them,
+and about the graph in which the two are merged: the graph before has
+$d$ times as many spanning in-trees with a given other root as the
+merged graph. The proof sorts the $d$ edges by where they lead while
+$a$ and $b$ have no edge of the tree yet: to $a$, to $b$, or to the
+root \cite[Lemma~1 and Remark~3]{Orl78}. This gives a map. Let $p$ be
+the edge of the merged vertex in a tree of the merged graph, and let
+$q$ be any of the $d$ edges. If $q$ leads to $a$, give the edge $p$ to
+$a$ and the edge $q$ to $b$; otherwise give $q$ to $a$ and $p$ to $b$.
+By the three cases of that remark every tree of the graph before
+arises exactly once. Now take the line graph of $G_{j-1}$, merge its
+vertices as in the paragraph before, and undo the mergings one at a
+time. Each step takes one symbol $q$, and there are $(k-1)k^{j-1}-1$
+steps. So a spanning in-tree of $G_{j-1}$ with the root $s$ and as many
+symbols as $\sigma_e$ takes give a spanning in-tree of $G_j$ with the
+root $e$, and along the graphs $G_j$ this is a bijection from
+$\Sigma^{\,V-m-1}$ onto the spanning in-trees of $G_m$ with a given
+root. Orlin states the number and not the map. The program of
+Section~\ref{sec:checks} finds a bijection for every root of nine
+graphs; for most inputs the tree is another one than that of
+Theorem~\ref{thm:sample}. In this form every step follows a path in the
+tree, and we know no bound on the cost that is linear in $V$. So the
+bijection for a given root is not what Theorem~\ref{thm:sample} adds.
+What it adds is that the map $\sigma$ of \cite{BK}, with its linear
+cost, has such a form.
+
+Hurlbert asks for a bijective proof of the equation
+$\tau(B(d,k))=k^{k^d-1-d}$, where $B(d,k)$ is our $G_d$ and $\tau$ is
+the number of the spanning trees ``rooted at a fixed vertex''
+\cite[Section~3.2, Problem~7]{Hur07}. He proposes to choose one edge out
+of every vertex other than $0^d$, and he writes that it remains to map
+the result to a tree with the root $0^d$. The maps $\sigma$ along the
+graphs $G_j$ are a bijection from the words of length $k^d-1$, of which
+there are as many as such choices, onto the trees with all $k^d$ roots
+together (see the end of Section~\ref{sec:tree}). Since the number of
+the trees is the same for every root \cite[Corollary~3]{Orl78}, this
+gives the equation, but not by a bijection for one root.
+Theorem~\ref{thm:sample} is a bijection for each root. So is the map in
+Orlin's proof, which was printed $29$ years before the problem, and for
+$k=2$ so is the map of \cite{Ruk19} in the form of Euler circuits.
+Neither
+\cite{BK} in its arXiv version nor \cite{Ruk19} mentions the problem,
+and we found no source that does.
+
+Order the edges of $G_{j-1}$, which are the words of length $j$, as
+numbers in base $k$. Let $e$ be one of them. It goes from its prefix $s$
+to its suffix $t$ of length $j-1$, and $t$ has $k\ge 2$ edges coming in.
+A tree array of the graph $H$ of Lemma~\ref{lem:root} is a spanning
+in-tree of $G_{j-1}$ with the root $s$ together with $k-2$ free entries
+at $t$ and $k-1$ free entries at each of the other $k^{j-1}-1$ vertices,
+and a free entry is one of the $k$ edges out of its vertex, that is, a
+symbol. We write $\sigma_e$ for the bijection of Lemma~\ref{lem:root}
+from the pairs of a spanning in-tree of $G_{j-1}$ with the root $s$ and
+a word of $(k-1)k^{j-1}-1$ symbols onto the spanning in-trees of $G_j$
+with the root $e$.
+
+\begin{lemma}[the cost]\label{lem:time}
+Let $G$ be as above: every vertex has an edge coming in. Let its $M$
+edges be numbered $0,\dots,M-1$ in their order, and let its vertices be
+numbered, such that the numbers of the start and of the end of an edge
+can be computed in $O(1)$ operations. Then $\sigma$ can be computed in
+$O(M)$ operations on numbers that are at most $M$, with a memory of
+$O(M)$ such numbers.
+\end{lemma}
+
+\begin{proof}
+There are at most $M$ vertices, because every vertex has an edge coming
+in, and the lists have $M$ entries together. Call an edge \emph{ready}
+if it has not been taken and no copy of it is left in the list of its
+start. Store for each edge the number of its copies that are still in a
+list, for each list the position of its first remaining entry, and a
+pointer $p$, which is $0$ at the start. This costs $O(M)$ operations.
+Which edges have been taken is not stored. Instead, two statements hold
+before every step:
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item every edge that has been taken is below $p$;
+\item no edge below $p$ is ready, except possibly the entry that the
+step before has removed.
+\end{enumerate}
+They hold before the first step, because $p=0$.
+
+Before every step there is a ready edge, and the list from which the
+step removes an entry is not empty \cite[Lemma~3.2]{BK}. The smallest
+ready edge is found as follows. If the entry that the step before has
+removed is ready and below $p$, it is the only ready edge below $p$ by
+(ii), hence the smallest one. Otherwise no edge below $p$ is ready, and
+by (i) an edge at or above $p$ is ready exactly if no copy of it is left
+in a list; so $p$ is moved up to the first such edge, which is the
+smallest ready edge, and then $p$ is set above it. The edges that $p$
+has passed have a copy in a list or have just been taken. So in both
+cases, once the step has taken its edge $f$, (i) holds and no edge
+below $p$ is ready.
+
+The step then removes the first remaining entry $g$ of the list of the
+vertex where $f$ ends. If $g=\Omega$, the computation stops. Otherwise a
+copy of $g$ was in a list until now. An edge is taken only when no copy
+of it is in a list, and the numbers of copies never grow; so $g$ has
+not been taken, and $g$ is the only edge that can have become ready.
+This is the exception in (ii), which therefore holds before the next
+step.
+
+The pointer never moves down, a step costs $O(1)$ operations apart from
+the moves of the pointer, and there are at most $M$ steps. So the cost
+is $O(M)$ operations. The memory holds the lists, the two arrays, the
+pointer and, for each edge that has been taken, the entry that it has
+removed, which is the result.
+\end{proof}
+
+The pointer is the device that decodes a Pr\"ufer code in linear time.
+
+\begin{proof}[Proof of Theorem~\ref{thm:sample}]
+Let $r=r_1\cdots r_m$ and $e_j=r_1\cdots r_j$ for $0\le j\le m$. The word
+$e_j$ is a vertex of $G_j$, and for $j\ge 1$ it is an edge of $G_{j-1}$
+that starts in $e_{j-1}$. Start from the graph $G_0$, which has one
+vertex, the empty word $e_0$, $k$ loops and one spanning in-tree, the
+empty set. Apply $\sigma_{e_1},\dots,\sigma_{e_m}$ in turn, with the
+free entries taken from the input word in a fixed order. The result of
+$\sigma_{e_j}$ is a spanning in-tree of $G_j$ with the root $e_j$, which
+is what $\sigma_{e_{j+1}}$ needs. The number of free entries is
+$\sum_{j=1}^m\bigl((k-1)k^{j-1}-1\bigr)=V-m-1$, and the composition is a
+bijection from $\Sigma^{\,V-m-1}$ onto the spanning in-trees of $G_m$
+with the root $e_m=r$. For $\sigma_{e_j}$ the lists are written, and the
+result is read as a tree of $G_j$, in $O(k^j)$ operations, and the map
+itself costs $O(k^j)$ operations by Lemma~\ref{lem:time}, applied to the
+graph $H$ of Lemma~\ref{lem:root}; it takes each of the $k^j$ edges of
+$G_{j-1}$ once. So the cost is of the order
+$k+k^2+\dots+k^m=k\frac{V-1}{k-1}$, which is $O(V)$. By
+Lemma~\ref{lem:time} the computation of $\sigma_{e_j}$ holds $O(k^j)$
+numbers, and only its result, a tree with $k^j-1$ edges, is needed
+afterwards; so the memory is $O(V)$ numbers. They are below $kV$,
+because they are numbers of edges of the graphs $G_0,\dots,G_m$ or
+smaller. In fact a tree can be stored as one symbol for each vertex,
+the entries of the lists are symbols, and the numbers of copies and the
+positions in the lists are at most $k$; so apart from the pointer and a
+bounded number of other variables the memory is $O(V)$ numbers that are
+at most $k$. Finally, a method
+that reads a fixed number $s$ of uniformly random symbols needs
+$s\ge V-m-1$, because each of the $k^{\,V-m-1}$ trees must have a
+probability that is a multiple of $k^{-s}$.
+\end{proof}
+
+\emph{The inverse.} The inverse of the bijection of
+Theorem~\ref{thm:sample} can be computed in $O(V)$ operations as well.
+This is due to the review of the revision 3.2, which came with a
+program (Appendix~\ref{sec:history}). Let $T'$ be a spanning in-tree of
+$G_j$ with the root $e$, and read it as a tree on the edges of the
+graph $H$ of Lemma~\ref{lem:root}: every edge but $e$ points to one
+other edge. The map $\sigma$ takes an edge when no copy of it is left
+in the lists, and that is when every edge that points to it has been
+taken. So $\sigma$ takes the edges in this order: always the smallest
+edge to which no remaining edge points. The entry that an edge $f$
+removes is the edge to which $f$ points, and it is the first entry
+that is left in the list of the vertex where $f$ ends. Hence the lists
+are found by taking the edges in this order and writing, for each of
+them, the edge to which it points at the end of the list of the vertex
+where it ends. The last entries of the lists give the tree of $G_{j-1}$,
+and the other entries are the symbols. The order is found with a
+pointer as in the proof of Lemma~\ref{lem:time}, because taking an edge
+can free only the edge to which it points. From $G_m$ down to $G_1$ the
+cost is of the order $k^m+\dots+k$, which is $O(V)$.
+
+\begin{corollary}\label{cor:seq}
+Let $n=m+1$. Take a spanning in-tree of $G_m$ with the root $0^m$ and,
+for every vertex, an order of
+the $k-1$ edges out of it other than its tree edge (at the root: other
+than the loop). Walk from $0^m$, leaving the root by the loop first and
+then by its other edges in their order, and leaving every other vertex
+by its other edges in their order and by its tree edge last, until the
+walk cannot go on. The labels of this walk form a de Bruijn sequence of
+order $n$, and this is a bijection onto the de Bruijn sequences of order
+$n$. With Theorem~\ref{thm:sample}, a uniformly random $k$-ary de Bruijn
+sequence of order $n$ can be computed in $O(k^n)$ operations in the
+worst case from $V-m-1$ random symbols and $V$ random orders of $k-1$
+edges. For $k=2$ there is nothing to order, and the input is exactly
+$2^{n-1}-n$ random bits.
+\end{corollary}
+
+\begin{proof}
+This is the correspondence of the BEST theorem \cite{AB51}. A walk that
+leaves every vertex other than the root by the edge of a spanning
+in-tree last can stop only at the root, and only after it has used every
+edge. Conversely the last exits of an Euler circuit from the vertices
+other than its first vertex form a spanning in-tree. So the pairs of a
+spanning in-tree with the root $0^m$ and of orders correspond to the
+Euler circuits of $G_m$ that
+start with the loop $0^n$. A de Bruijn sequence is a cyclic word, and it
+has exactly one Euler circuit that starts with this loop.
+\end{proof}
+
+In Theorem~\ref{thm:sample} and Corollary~\ref{cor:seq} the random
+symbols and the random orders are given, and ``worst case'' refers to
+the operations that follow. To produce the orders is another matter: a
+uniformly random order of $k-1$ edges cannot be computed from a bounded
+number of uniformly random symbols of $\Sigma$ when $k\ge 3$, nor from a
+bounded number of random bits when $k\ge 4$, because $(k-1)!$ then
+divides no power of $k$, or of $2$.
+
+\subsection{Wilson's algorithm on de Bruijn graphs}\label{sec:wilson}
+
+Wilson's algorithm \cite{Wil96,PW98} produces a random spanning in-tree
+with a given root $r$: from each vertex in turn it walks along random
+edges, forgetting the cycles it closes, until it meets the tree built so
+far. On $G_m$ every vertex has $k$ edges going out, a step appends a
+uniformly random symbol, and the result is a uniformly random spanning
+in-tree with the root $r$ \cite[Theorem~1]{Wil96}. The paper \cite{SG25}
+mentions the algorithm, but gives no cost for de Bruijn graphs. The
+program uShuffle of Jiang, Anderson, Gillespie and Mayne uses the
+algorithm for the tree when it shuffles a sequence in such a way that
+every factor of a given length keeps its number of occurrences
+\cite{JAGM08}. Its graph has the factors that are one symbol shorter as
+vertices and one edge for every occurrence of a factor of the given
+length. For a de Bruijn sequence of order $m+1$ that is written with
+its first $m$ symbols once more at the end, this graph is $G_m$, and
+the result is a uniformly random de Bruijn sequence with the same
+beginning; the review of the revision 3.2 pointed this out. That paper
+has no count of the steps on these graphs either.
+
+For a word $r\in\Sigma^m$ let $\Per(r)$ be the set of the $t$ with
+$0\le t<m$ and $r_i=r_{i+t}$ for all $0\le i<m-t$. Always
+$0\in\Per(r)$.
+
+\begin{proposition}\label{prop:wilson}
+On $G_m$ with the root $r$, the mean number of random steps of Wilson's
+algorithm is
+\[
+  V-1-m+\sum_{t\in\Per(r)}k^{\,m-t}.
+\]
+For $r=0^m$ this is $(V-1)\frac{2k-1}{k-1}-m$, which is the largest
+value. For a root with $\Per(r)=\{0\}$, such as $0^{m-1}1$, it is
+$2V-1-m$, which is the smallest value.
+\end{proposition}
+
+\begin{proof}
+By \cite[Theorem~2]{Wil96} the mean number of steps is
+$\sum_u\pi(u)\bigl(\tau(u,r)+\tau(r,u)\bigr)$, where $\pi$ is the
+stationary distribution of the random walk and $\tau(u,v)$ is the mean
+number of steps of the walk from $u$ until it first visits $v$. Let $A$
+be the transition matrix of the walk on $G_m$ and $\Pi$ the matrix with
+all entries $1/V$. After $m$ steps the walk is at a uniformly random
+vertex whatever its start, so $\pi$ is uniform and $A^t=\Pi$ for
+$t\ge m$. Let $Z=\sum_{t\ge 0}(A^t-\Pi)=\sum_{t=0}^{m-1}(A^t-\Pi)$. The
+rows and the columns of $Z$ add up to $0$. The standard identity
+$\pi(v)\,\tau(u,v)=Z_{vv}-Z_{uv}$ \cite[Chapter~2]{AF} gives
+\[
+  \sum_u\pi(u)\,\tau(u,r)=\sum_u\bigl(Z_{rr}-Z_{ur}\bigr)=V\,Z_{rr},
+  \qquad
+  \sum_u\pi(u)\,\tau(r,u)=\sum_u\bigl(Z_{uu}-Z_{ru}\bigr)=\tr Z .
+\]
+For $t<m$ the walk goes from $w$ to $w$ in $t$ steps with probability
+$k^{-t}$ if $t\in\Per(w)$ and $0$ otherwise. Hence
+$V\,Z_{rr}=\sum_{t\in\Per(r)}k^{\,m-t}-m$. For $1\le t<m$ there are
+$k^t$ words $w$ with $t\in\Per(w)$, so $\tr A^t=1$ and $\tr Z=V-1$. The
+special cases follow from $\Per(0^m)=\{0,\dots,m-1\}$ and
+$\sum_{t=0}^{m-1}k^{\,m-t}=k\frac{V-1}{k-1}$.
+\end{proof}
+
+The sum $\sum_{t\in\Per(r)}k^{\,m-t}$ is the mean waiting time for the
+word $r$ in a sequence of independent uniformly random symbols, by a
+classical formula attributed to Conway \cite{GO81}. So
+Proposition~\ref{prop:wilson} is Wilson's theorem combined with known
+facts about words.
+
+The walk may also leave out the $k$ loops. The tree
+is still uniformly random, because the probability of a tree is
+proportional to the product of the probabilities of its edges
+\cite[Theorem~1]{Wil96}, no tree has a loop, and the other $k-1$ edges
+out of a vertex $b^m$ stay equally likely. The mean number of steps
+becomes smaller by
+\[
+  \frac1{kV}\sum_{b\in\Sigma}\bigl(\tau(b^m,r)+\tau(r,b^m)\bigr),
+\]
+where $\tau$ belongs to the walk with the loops. Indeed the term
+$\pi(u)(\tau(u,r)+\tau(r,u))$ of Wilson's formula is the mean number of
+visits to $u$ of a walk from $u$ before it reaches $r$
+\cite[Chapter~2]{AF}. With the loop, each stay of the walk at $u=b^m$
+lasts $\frac{k}{k-1}$ steps on average; without it, the stay is one
+visit. So the term of $b^m$ is multiplied by $1-\frac1k$, and the other
+terms do not change. By Remark~\ref{rem:cover} the saving is less than
+$\frac{2k}{k-1}\le 4$ steps for every root, and for a root $c^m$ it is
+$2-\frac2V$: for $k=2$, $m=2$ and $r=00$ the mean is $5.5$ instead of
+$7$. The formula is due to the review of the second version
+(Appendix~\ref{sec:history}).
+
+\begin{remark}\label{rem:cover}
+The same identity gives
+$\tau(u,v)=V\sum_{t<m}\bigl((A^t)_{vv}-(A^t)_{uv}\bigr)\le
+k\frac{V-1}{k-1}$ for all $u,v$, with equality for $u=1^m$, $v=0^m$. By
+Matthews' bound \cite{Mat88} the mean cover time of the random walk on
+$G_m$ is therefore at most $k\frac{V-1}{k-1}\,H_{V-1}$, where
+$H_j=1+\frac12+\dots+\frac1j$. A walk against the edges is the same walk
+after all words are reversed, so this also bounds the mean number of
+steps of the walk used in \cite{SG25}. For $m=1$ the bound is the exact
+value $k\,H_{k-1}$.
+
+For larger $m$ the bound is not sharp, and the size of the cover time
+has been known since 1987. A walk on $G_m$ that starts in a uniformly
+random vertex reads independent uniformly random symbols, $m$ of them
+for the first vertex and one for each step. So the number of its steps
+until every vertex has been visited is $W-m$, where $W$ is the number
+of symbols that are read until every word of length $m$ has occurred as
+a factor. For a fixed alphabet M\'ori proved that $\E W\sim V\ln V$,
+with the bounds
+$V\ln\frac{V}{2m}-m\le\E W\le V(\ln V+1+o(1))$ \cite{Mor87}, and later
+that $W/V-\ln V$ converges in distribution to the law with the
+distribution function $\exp(-e^{-y})$ \cite[Theorem~1]{Mor91}, with a
+bound for the speed of the convergence \cite[Theorem~1]{Mor90}. A note
+of 1992 states the limit law and this bound for the random walk on the
+de Bruijn graph, where $W$ is the time until every vertex has been
+visited \cite{Mor93}; we read its Russian original. Both \cite{Mor90}
+and \cite{Mor91} quote \cite{Mor87} as $\E W=V(\ln V+O(1))$, and the
+earlier versions of this text repeated that; the bounds that are
+printed in \cite{Mor87} give $O(\ln m)$ in the place of $O(1)$. Hence the mean cover time from
+a uniformly random vertex is
+$V\ln V\,(1+o(1))$, and Matthews' bound exceeds it by the factor
+$k/(k-1)$ in the limit.
+
+In fact $\E W=V(\ln V+\gamma+o(1))$ for a fixed alphabet, where
+$\gamma=0.577\ldots$ is Euler's constant, the mean of the limit law; so
+the mean cover time is $V\ln V+O(V)$. M\'ori remarks twice that this
+equality would follow if the variables $W/V-\ln V$ were uniformly
+integrable, and the second time he names sharp bounds for $\E W$ as a
+problem \cite[Section~4]{Mor87}, \cite[Section~4]{Mor91}. For two
+symbols the equality is stated in \cite{MW}, as a consequence of the
+bound for the tail in \cite[p.~112]{Mor87} and of the theorem of
+\cite[p.~916]{Mor90}. The review of the revision 3.2 found that page;
+the revision had said that we found no place where the equality is
+stated as proved. For larger alphabets we still know of none. The
+convergence in distribution alone does not give it, but the bound of
+\cite[Theorem~1]{Mor90} does; the argument is due to the review of the
+second version (Appendix~\ref{sec:history}). By that theorem the
+distribution function of $Y=W/V-\ln V$ differs from the limit by at
+most a number $\delta$ with $\delta\ln V\to 0$. Cut $Y$ and a variable
+with the limit law off at $-\ln V$ and at $\ln V$. The mean of such a
+variable is an integral of its distribution function over this
+interval, so the two means differ by at most $2\delta\ln V$. Below $-\ln V$ there is nothing, because
+$W\ge 0$. Above $\ln V$, that is for $W>B=2V\ln V$, the probability is
+at most $\frac1V+\delta$. Whether $W>B$ is decided by the first
+$\lfloor B\rfloor$ symbols, and after them all words can be collected
+once more from new symbols, so that
+$\E\max(W-B,0)\le(\frac1V+\delta)\,\E W$. This is $o(V)$, because
+$\E W=O(V\ln V)$ by the bound of Matthews above and
+$\delta\ln V\to 0$. The parts
+of the limit law outside these bounds tend to $0$ as well. All this is
+for a fixed alphabet and $m\to\infty$, and for a walk that starts in a
+uniformly random vertex, as in the experiments of \cite{SG25}. For a
+walk that starts in a given vertex $r$, let $c_r$ be the mean number of
+steps until every vertex has been visited. The walk has visited every
+vertex as soon as its new symbols alone contain every word, so
+$c_r\le\E W$ for every $r$, and the mean of the $c_r$ over all $r$ is
+$\E W-m$. Hence the largest $c_r$ lies between $\E W-m$ and $\E W$ and
+has the same expansion. The mean
+cover times in the tables of \cite{SG25} agree with this: in the units
+of those tables they differ from $V(\ln V+\gamma)$ by less than $0.1$
+for $k=2$ with $n\le 21$ and for $k=3$. That paper says that its authors found no proof in the
+literature for the cover times that they observed, and it leaves a
+tight upper bound as an open problem for all the graphs that it
+considers; most of these are not the graphs $G_m$. The first version of
+this text called the question open as well. The review of the first
+version pointed to M\'ori's papers (Appendix~\ref{sec:history}).
+\end{remark}
+
+In short: on $G_m$ Wilson's algorithm needs between $2V-m-1$ and
+$3V-m-3$ random symbols on average, depending on the root, one for each
+step, and the number of its steps is random. The map of
+Theorem~\ref{thm:sample} needs $V-m-1$ random symbols and takes exactly
+$k\frac{V-1}{k-1}$ edges in all, for every root. Both are linear in $V$,
+while a walk that covers the graph takes about $V\ln V$ steps on average
+(Remark~\ref{rem:cover}), and the method of \cite{FG77} $V$ attempts on
+average with $V-1$ random symbols each. For a whole de Bruijn sequence
+of order $m+1$ the difference to the walk matters when $\ln V$ is large
+compared with $k$, because the $kV$ symbols of the sequence have to be
+written in any case.
+
+One fixed root is enough for a de Bruijn sequence. If a uniformly random
+root is wanted as well, Theorem~\ref{thm:bk} can be used as it is: the
+maps $\sigma$ for $G_0,\dots,G_{m-1}$, with $k-1$ free entries at every
+vertex, compose to a bijection from $\Sigma^{\,V-1}$ onto the spanning
+in-trees of $G_m$ with all roots, and by Lemma~\ref{lem:time} the cost
+is of the same order. So $V-1$ random symbols give a uniformly random
+spanning in-tree with a uniformly random root in $O(V)$ operations.
+
+\section{What was computed}\label{sec:checks}
+
+The programs are attached to this PDF file. They are written in
+Python~3 without other libraries, except \texttt{enumerate.c}. Each was
+written from the text of the proofs and prints what it has checked; the
+file \texttt{results.txt} is their output. A Python program stops with
+an error if a statement that it checks is false.
+
+\begin{itemize}[leftmargin=*]
+\item \texttt{dbcheck.py}: the test for a de Bruijn sequence, the
+discrepancy by one linear scan for every ordered pair of symbols and
+from the definition, and a list of all de Bruijn sequences for very
+small $k$ and $n$.
+\item \texttt{max\_discrepancy.py} (Section~\ref{sec:max}): the table of
+$D(k,n)$; Lemma~\ref{lem:P} by enumeration for $k\le 4$ with $n\le 8$
+and for $k=5,6,7$ with $n\le 6$, and its second form in the same range;
+Lemma~\ref{lem:id} on random cyclic words, some of them shorter than
+$n$; the largest discrepancy over
+\emph{all} sequences for $(k,n)=(2,2),\dots,(2,5)$, $(3,2)$, $(3,3)$ and
+$(4,2)$; the sequence $DB_{\max}(n)$ for $2\le n\le 16$, built from the
+description in \cite{GS22}, which is one of the sequences of
+Proposition~\ref{prop:lower} with $a=0$ and $c=1$ and has the
+discrepancy $D(2,n)$; the lexicographically least sequence for the
+$35$ pairs with $k\le 8$, $n\le 7$ and $k^n\le 40\,000$, which has the
+discrepancy $D(k,n)$ for $n=2$ and $n=3$ and for $(k,n)=(2,4)$ and
+$(2,5)$ and a smaller one in the other $19$ cases, at least
+$(k-1)^{n-1}+n-1$ in each; the sequence that is printed in
+\cite[p.~209]{FM78} for $k=3$ and $n=4$, which is the least sequence
+with the symbols $0$ and $2$ exchanged; the sequence of
+\cite[Algorithm~I]{HSB04}
+for $3\le k\le 30$, which is the least sequence of order $2$; and, when the program is run with the limit
+$k^n\le 1\,100\,000$, the
+sequence of Proposition~\ref{prop:lower}, which is a de
+Bruijn sequence with discrepancy $D(k,n)$ for $77$ pairs with
+$n\ge 2$: $k=2$ with $n\le 20$, $k=3$ with $n\le 12$, $k=4$ with
+$n\le 10$, $k=5$ with $n\le 8$, $k=6,7$ with $n\le 7$, $k=8,9,10$ with
+$n\le 6$, and $k=16$ with $n\le 5$.
+\item \texttt{enumerate.c}: all sequences with their discrepancies. This
+program prints a histogram and compares it with nothing; the numbers
+that follow are read from its output.
+For $(k,n)=(2,6)$ the $2^{26}$ sequences have discrepancies from $6$ to
+$13=D(2,6)$. For $(5,2)$ the $995\,328\,000$ sequences have
+discrepancies from $2$ to $5=D(5,2)$, and $240$ of them have $2$. For
+$(3,3)$ the $373\,248$ sequences have discrepancies from $3$ to
+$6=D(3,3)$, and for $(4,2)$ the $20\,736$ sequences have $3$ or
+$4=D(4,2)$.
+\item \texttt{order2\_chain.py} (Section~\ref{sec:min}): the
+construction of the proof of Theorem~\ref{thm:order2}, with assertions
+for these claims of the proof: the colours of Lemma~\ref{lem:colours};
+the successors in $Q$, $Q'$ and $R$ and the differences of their steps
+(Section~\ref{sec:k01}); one arc of each colour in $Q$, $Q'$ and $R$; no
+common arcs; the conditions of Lemmas~\ref{lem:rainbow}
+and~\ref{lem:lift} where they are used; and conditions (a) and (b) for
+the list that results for each $k$, also where it comes from
+Lemma~\ref{lem:double}. Run with the argument $600$, the
+result is a chain for every $k$ from $6$ to $600$. For $k\le 48$ the
+discrepancy $2$ of the cyclic word was also computed by the linear scan,
+and for $k\le 24$ from the definition. A complete search finds no chain
+for $k=3,4,5$, $324$ chains with the first path $012345$ for $k=6$, and
+$175\,588$ chains with the first path $0123456$ for $k=7$; the chain
+for $k=6$ of Section~\ref{sec:proof2} is the sequence of
+\cite[eq.~(7)]{Agu07} without its first symbol. A search with a bound on
+the running differences finds the $240$ sequences of discrepancy $2$
+for $k=5$; they are the $120$ renamings of the sequence of
+Section~\ref{sec:min} and the $120$ renamings of its reversal.
+For Remark~\ref{rem:tuscan} the program builds the path of
+\cite[Proposition~2]{Til80} for $k=7,11,\dots,599$ and the path of
+\cite[Fig.~1]{Til80} for $k=9$, and checks that each has one arc in
+each cycle and gives a chain. It also builds the cycles of the doubling
+\cite[Proposition~4]{Til80} for $h=7,9,11,13,15,19$ from the chains of
+this text, and for $h=7,11,15,19$ from the paths of \cite{Til80}, and
+it checks for every vertex that is removed what
+Remark~\ref{rem:tuscan} says about the ends of the paths, and that the
+map from the first to the last vertex of a path is not one cycle.
+For the same remark it builds the squares of \cite[Theorem~1]{Etz91}
+for the $56$ primes $p\equiv 3\pmod 4$ from $7$ to $599$ and those of
+\cite[Theorem~2]{Etz91} for $p=7,13,19,61,67,97,127$, and it checks
+that the rows, in the order of Lemma~\ref{lem:rainbow}, are a chain; the
+squares for $p=11$ and, with the path of \cite[Example~4]{Etz91}, for
+$p=7$ are equal to the printed ones; for $p=3$ the path of the first
+theorem has both arcs in one cycle, and for $p=5$ the sequence of the
+second has no rotation of the kind that the theorem needs. For Section~\ref{sec:chains} it
+checks that the printed sequences are chains: the one for six letters
+in \cite{FO56}, the seven for $6$ to $11$ letters in
+\cite[Table~3]{Sam57}, and the fourteen blocks of the example in
+\cite[Section~8]{Sam57}, joined at their ends. It builds the squares of
+\cite[Section~2]{San60} for the
+$149$ values $k\equiv 2\pmod 4$ from $6$ to $598$; five rows for $k=18$
+are equal to the printed ones, and the rows, joined at their ends, are
+a chain each time.
+\item \texttt{witnesses.py} (Section~\ref{sec:cells}): the five
+sequences are de Bruijn sequences of order $n$ with discrepancy $n$.
+\item \texttt{uniform\_tree.py} (Section~\ref{sec:tree}): the map
+$\sigma$ from its definition and in the form of Lemma~\ref{lem:time}
+agree on $3600$ random tree arrays of de Bruijn graphs with random
+roots, and on $4000$ random tree arrays of random graphs with loops and
+parallel edges, where the statements (i) and (ii) of the proof of
+Lemma~\ref{lem:time} are tested before every step; the map of
+Theorem~\ref{thm:sample} is a bijection for every root when
+$(k,m)$ is $(2,1),\dots,(2,4)$, $(3,1)$, $(3,2)$, $(4,1)$, $(5,1)$ or
+$(6,1)$: each of the $47\,941$ trees that it gives is compared with a
+list of all spanning in-trees with the same root, found by trying every
+choice of edges; for the root $0^m$ the map is the one of the first two
+versions of this text, in which the last free entry of the root is a
+loop, and the property of the loop on which those versions relied is
+tested on $2267$ arrays; the inverse of the map gives the root and the
+symbols back for each of the $47\,941$ trees, on $21$ random inputs for
+graphs with up to $16\,384$ vertices, and for $21$ trees of Wilson's
+algorithm on these graphs, which the map gives back from their symbols;
+the map in Orlin's proof is a bijection for every root in the same nine
+cases, and its tree is that of Theorem~\ref{thm:sample} for $13\,233$
+of the $47\,941$ inputs; in the same nine cases the map of
+Theorem~\ref{thm:bk} with $k-1$ free entries at every vertex is a
+bijection from $\Sigma^{\,V-1}$ onto the spanning in-trees with all
+roots; the map of Corollary~\ref{cor:seq} gives every de Bruijn sequence
+exactly once for $(k,n)=(2,2),\dots,(2,5)$, $(3,2)$ and $(3,3)$; the
+formula of Proposition~\ref{prop:wilson} equals the mean commute time,
+computed exactly from the linear equations, for every root of eleven
+graphs with up to $32$ vertices, and the largest hitting time is
+$k\frac{V-1}{k-1}$ in each; for the walk without the loops the same
+equations give exactly the saving that is stated after
+Proposition~\ref{prop:wilson}, for every root of these graphs; in ten
+simulations of Wilson's algorithm the mean number of steps differs from
+the formula by at most $1.98$ of its standard errors.
+\end{itemize}
+
+The construction of Theorem~\ref{thm:order2} was also programmed by the
+two agents that found it, for $k\le 201$. Proposition~\ref{prop:lower}
+replaces a longer construction, with an extra path of words of score
+$0$, that the other two agents had checked. The three referees repeated
+most of the checks above with programs of their own, among them the
+sequences of Proposition~\ref{prop:lower} for the same $77$ pairs, the
+chains for $k$ from $6$ to $600$, the enumerations for $(2,6)$ and
+$(5,2)$, and the formula of Proposition~\ref{prop:wilson} for every root
+of $17$ graphs. In its audit of the full text the GPT agent wrote
+programs of its own once more: the sequence of
+Proposition~\ref{prop:lower} for $20$ pairs with $k\le 10$, with the
+discrepancy from the definition; the chains for every $k$ from $6$ to
+$50$ and for eleven larger $k$ up to $201$; the four printed chains and
+the seven printed sequences of Section~\ref{sec:min}; the map of
+Theorem~\ref{thm:sample} for $(k,m)=(2,3)$ and $(3,2)$ against a list of
+all spanning in-trees with the root $0^m$; and the formula of
+Proposition~\ref{prop:wilson} for every root of these two graphs. The
+Gemini agent, in its audit, programmed from the text the sequence of
+Proposition~\ref{prop:lower} for $17$ pairs with $k\le 5$ and the
+chains for every $k$ from $6$ to $100$, and it checked the printed
+chains and sequences of Section~\ref{sec:min} and the bound on the
+hitting times of Remark~\ref{rem:cover} for six graphs with $m\le 3$.
+The review of the first version by Gemini Neon reports checks with
+programs that we have not seen: the table of
+$D(k,n)$, the printed chains and
+sequences, the $240$ sequences of discrepancy $2$ for $(5,2)$, the
+counts for $(3,2)$ and $(4,2)$, the $324$ chains for $k=6$, the map of
+Theorem~\ref{thm:sample} for seven graphs, the map of
+Corollary~\ref{cor:seq} for four cases, and the formula of
+Proposition~\ref{prop:wilson} for eleven graphs. The review of the
+second version by GPT~6.2 Astra reports that it ran all programs of that
+version again, the enumeration of the $995\,328\,000$ sequences
+included, with the output of \texttt{results.txt}, and that it checked
+with programs of its own, among other things, the paths $Q$, $Q'$ and
+$R$ for odd $m$ from $3$ to $101$, the five sequences of
+Section~\ref{sec:cells}, and the number $240$. Its program for
+Theorem~\ref{thm:sample} with every root was passed on to us; it and
+ours give the same tree for every input in the nine cases above. The
+review of the revision 3.2 by the same model reports that it ran
+\texttt{order2\_chain.py} with the argument $600$ again, that the other
+programs and their output are those of the third version, which it had
+run in full, and that it checked with programs of its own, among other
+things, the $29$ sequences of the list that belongs to \cite{The}, the
+primes of \cite[Theorem~2]{Etz91} up to $100\,000$, and the map in
+Orlin's proof on the $47\,941$ inputs of the nine cases. Its program for the inverse of the map of
+Theorem~\ref{thm:sample} was passed on to us; it and ours give the same
+symbols for $120$ random trees, and it gives the input back for every
+tree of the nine cases when it is run with our program for the map. The
+review of the same revision by Gemini Neon reports that it did not run
+our programs and wrote its own from the text: for the table of
+$D(k,n)$, Lemma~\ref{lem:id} and the second form of Lemma~\ref{lem:P};
+for the printed chains and sequences and the counts for $k\le 6$ at
+order $2$; for the paths $Q$, $Q'$ and $R$ and the chains for odd $m$
+from $3$ to $41$; for $\sigma$ with the statements (i) and (ii) and the
+map of Theorem~\ref{thm:sample} on six graphs; and for
+Proposition~\ref{prop:wilson}, the hitting times and the walk without
+loops with exact fractions on seven graphs. It reports no difference.
+
+\section{What is not claimed}\label{sec:not}
+
+\begin{itemize}[leftmargin=*]
+\item Theorem~\ref{thm:max} proves Conjecture~5.5 of \cite{GS22} in
+full. It gives the largest value only. It says nothing about the number
+of sequences that attain it or about typical sequences.
+\item Theorem~\ref{thm:order2} settles the case $n=2$ of the conjecture
+of \cite{ABMPS}. For $k\le 8$ this was known from \cite{ABMPS}. For
+$6\le k\le 34$ and for $k\equiv 2\pmod 4$ it follows from known designs
+with Proposition~\ref{prop:blocks}, and for further $k$ from the
+decompositions of Remark~\ref{rem:tuscan}. What is new as far as we
+know is the construction for every $k\ge 6$, and with it the statement
+that the designs exist for every order but $3$, $4$ and $5$
+(Section~\ref{sec:chains}). As far as we know, the conjecture for $n\ge 3$ and $k\ge 3$ is
+open except for the five cases of Section~\ref{sec:cells}.
+\item Section~\ref{sec:tree} is about de Bruijn graphs. Nothing is
+claimed for the graphs of the other universal cycles of \cite{SG25}.
+The section gives the cost of two known methods and no new method. The
+size of the mean cover time of $G_m$ is known \cite{Mor87}.
+Remark~\ref{rem:cover} adds the largest hitting time, an elementary
+bound, and the term $\gamma V$ of the mean for alphabets of more than
+two symbols, which follows from \cite[Theorem~1]{Mor90} by an argument
+of a review; for two symbols the term is in \cite{MW}.
+\item Parts of the text restate known tools. Section~\ref{sec:tree}
+adds little to \cite{BK} and \cite{Wil96}: a bijection for a given root
+is contained in \cite{Orl78}, and for the binary alphabet one for a
+fixed beginning is in \cite{Ruk19}. What is added is the linear cost.
+Chains are the type 1
+serially balanced sequences of index 1 of \cite{FO56}, and
+Lemma~\ref{lem:double} is Sampford's \cite{Sam57}.
+Lemma~\ref{lem:rainbow} is the
+device of \cite{Til80} with an order of the paths, and for $k\ge 7$
+with $k\equiv 3\pmod 4$ and for $k=9$ the paths of that paper, in this
+order, are a chain; so are the rows of the squares of prime order in
+\cite{Etz91} (Remark~\ref{rem:tuscan}).
+\item A search for earlier proofs was made, but it was short. Each of
+three reviews has found literature that it had missed, and so has the
+reading of the sources between the third and the fourth version. If one
+of these
+results is in the literature, we would like to know.
+\end{itemize}
+
+Statements of \cite{ABMPS}, \cite{BK}, \cite{GS22}, \cite{Ruk19} and
+\cite{SG25} are cited with the numbers that they have in the arXiv
+versions named in the references. Theorem~1, Table~2 and Conjecture~1 of \cite{ABMPS} have the
+same numbers in the manuscript that the journal accepted, of which we
+read a copy dated 30 December 2025; the conjecture is stated there as
+before. Of \cite{BK} we read the arXiv version only.
+
+\appendix
+\section{The history of this text}\label{sec:history}
+
+\subsection{The division of the work}
+
+\begin{itemize}[leftmargin=*]
+\item Section~\ref{sec:max}. The Gemini agent proved
+Theorem~\ref{thm:max} for $k=2$: the upper bound, and sequences that
+attain it, for odd $n$ by joining two Euler circuits at one vertex. The
+GPT agent found the identity of Lemma~\ref{lem:id}, which gives the
+upper bound by a telescoping sum, and the argument for $E_\le$ in the
+proof of Lemma~\ref{lem:facts}. The extension to every alphabet, the
+formula for $D(k,n)$ and Proposition~\ref{prop:lower}, which joins two
+circuits for every $n\ge 2$, are Claude's.
+\item Section~\ref{sec:min}. The reduction to chains
+(Proposition~\ref{prop:blocks}), the searches and the sequences of
+Section~\ref{sec:cells} are Claude's. The construction that proves
+Theorem~\ref{thm:order2} was found by the other two agents:
+Lemmas~\ref{lem:rainbow} and~\ref{lem:double} by the GPT agent,
+Lemma~\ref{lem:lift} and the paths $Q$, $Q'$ and $R$ by the Gemini
+agent. None of the agents had read Tillson's paper \cite{Til80} then,
+where the device of Lemma~\ref{lem:rainbow} is found
+(Remark~\ref{rem:tuscan}). None of them knew the literature on serially
+balanced sequences, where the chains themselves and
+Lemma~\ref{lem:double} are found (Section~\ref{sec:chains}).
+\item Section~\ref{sec:tree} is Claude's, except Lemma~\ref{lem:root}
+in its present form, which is from the review of the second version.
+The GPT agent checked the section, derived the formula of
+Proposition~\ref{prop:wilson} in another way, and found the bound on the
+hitting times in Remark~\ref{rem:cover}.
+\end{itemize}
+
+\subsection{The first version}
+
+The first version went through three rounds.
+First, three separate instances of Claude that had no part in writing
+it took one each of Sections~\ref{sec:max}, \ref{sec:min}
+and~\ref{sec:tree}. Then, on 28 November 2026, the GPT agent audited
+the full text and the programs in three separate runs, and afterwards
+checked the corrections. On the same day the Gemini agent audited the
+corrected text and the programs. All of them wrote test programs of
+their own from the text. None reported an error in a proof. Their
+corrections concerned missing steps, notation, citations, the division
+of the work, the descriptions of the programs, and sentences that
+claimed too much, among them a remark on the cover time that was false
+for $m=1$. The proof of
+Proposition~\ref{prop:lower} is shorter than the one in the notebooks
+of the agents; both other agents have checked it and programmed it.
+After these audits Claude read Tillson's paper and wrote the comparison
+with it in Remark~\ref{rem:tuscan}. The GPT agent checked that
+revision, with a program of its own for the paths of Tillson's paper,
+and added the observation on the doubling in Remark~\ref{rem:tuscan}.
+The Gemini agent checked it after that, also with a program of its own
+for the paths and for the doubling.
+
+\subsection{The second version}
+
+On the same day Alasuutari gave the first version to Gemini Neon once
+more, this time in the Gemini app for Android with its deep research
+mode and high effort. Its review reports that it recomputed the tables,
+the printed chains and sequences and the counts of
+Sections~\ref{sec:min} and~\ref{sec:checks}, and it found no error in
+the theorems. It found the following. The three agents and the earlier
+referees had missed all of it, among them the Gemini agent, which is the
+same model in another program.
+\begin{itemize}[leftmargin=*]
+\item Remark~\ref{rem:cover} treated the size of the mean cover time of
+$G_m$ as unknown. M\'ori determined it in 1987.
+\item The proof of Lemma~\ref{lem:time} used a statement that it did not
+make: that no edge at or above the pointer has been taken. The memory
+bound of Theorem~\ref{thm:sample} had no proof.
+\item The map of \cite{BK} as it is gives a tree with a uniformly random
+root. The first version said that Wilson's algorithm was needed for
+that.
+\item The paper \cite{ABMPS} has appeared in a journal. The statement on
+Tillson's doubling in Remark~\ref{rem:tuscan} had no proof and no
+program.
+\item Smaller points: the definition of a closed walk and the hypothesis
+of Euler's theorem in Section~\ref{sec:setting}, one inequality in the
+proof of Proposition~\ref{prop:lower}, the role of the random orders in
+Corollary~\ref{cor:seq}, and the comparison of the costs for large
+alphabets.
+\end{itemize}
+The second version corrected these points. It also added the paragraph
+on $DB_{\max}(n)$ after the proof of Theorem~\ref{thm:max}, the proof by
+hand for $k=3$ in Section~\ref{sec:proof2}, and a first form of the
+paragraph on loops after Proposition~\ref{prop:wilson}.
+
+\subsection{The third version}
+
+Alasuutari gave the second version to GPT~6.2 Astra, run in the ChatGPT
+app for Android in its Ultra mode. Its review reports that it ran every
+program again and repeated the main checks with programs of its own
+(Section~\ref{sec:checks}), and that it found no counterexample and no
+gap in the proofs of Theorems~\ref{thm:max} to~\ref{thm:sample}. It
+found the following. Again all earlier rounds had missed it, the GPT
+agent included.
+\begin{itemize}[leftmargin=*]
+\item The chains of Section~\ref{sec:min} are the type 1 serially
+balanced sequences of index 1 of Finney and Outhwaite. Their definition,
+the statement of Lemma~\ref{lem:double}, the orders from $6$ to $34$,
+the orders $k\equiv 2\pmod 4$ and the example for $k=6$ were in the
+literature. The second version said that we had found no source for
+condition (a) and none for Theorem~\ref{thm:order2} beyond $k\le 8$.
+Section~\ref{sec:chains} has the history now, and the abstract, the
+introduction, Remark~\ref{rem:tuscan} and the list of what is not
+claimed were changed.
+\item Theorem~\ref{thm:sample} holds for every root. The review gave
+the device of Lemma~\ref{lem:root}, its proof and a program. The lemma
+of the first two versions was about the root $0^m$; it is the case of a
+loop.
+\item The saving of Wilson's algorithm without the loops has an exact
+formula (after Proposition~\ref{prop:wilson}); the second version had an
+observation on eleven graphs. The mean cover time is
+$V(\ln V+\gamma+o(1))$ (Remark~\ref{rem:cover}); the second version had
+$V\ln V+O(V)$.
+\item The second form of Lemma~\ref{lem:P}; the case $n=2$ in the
+paragraph on $DB_{\max}(n)$; the description of the $240$ sequences for
+$k=5$ in Remark~\ref{rem:tuscan}; the references \cite{FG77},
+\cite{Lev11}, \cite{ES14} and \cite{Etz91}, and the problem of Hurlbert
+\cite{Hur07}; two points in the file \texttt{README.txt}; and the advice to move this history out of
+the introduction.
+\end{itemize}
+Claude checked the statements of the review against the sources and
+with programs before it changed the text. It read the passages that are
+cited here of \cite{San60}, \cite{FG77}, \cite{ES14} in a preprint,
+\cite{Agu07} and \cite{AMM11} in their manuscripts, \cite{Lev11} in its
+arXiv version, and the page \cite{The}. It could not read \cite{FO56},
+\cite{Sam57}, \cite{NT07}, \cite{Etz91}, \cite{HSB04}, \cite{SBSH97} and
+the paper with the problem of Hurlbert; the third version said so where
+it relied on them. The changes of the second and of the third version
+are Claude's, apart from what is credited to the reviews. The other two
+agents have not audited these versions.
+
+\subsection{The revisions 3.1 and 3.2}
+
+After the third version Alasuutari supplied copies of \cite{FO56},
+\cite{Sam57}, \cite{Etz91}, \cite{Hur07}, \cite{Orl78}, \cite{SBSH97},
+\cite{Mor91}, a preprint of \cite{HSB04}, the list of sequences that
+belongs to \cite{The}, and the list of problems that is named below. Claude read
+them on 28 November 2026 and changed the text as follows. No reviewer
+and no other agent has seen these changes.
+\begin{itemize}[leftmargin=*]
+\item The third version named the wrong paper for the problem of a
+bijection for a fixed root: the list of problems of Jackson, Stevens
+and Hurlbert in Discrete Math.\ 309 (2009), 5341--5348. The review had
+named Hurlbert, the section and the number of the problem, but no
+title, and Claude chose a title without having read either paper. That
+list has no problem on spanning trees. The problem is in \cite{Hur07},
+and the paragraph after Lemma~\ref{lem:root} now states it.
+\item To see whether that problem had been answered, Claude searched
+again and found \cite{Ruk19}: for the binary alphabet, a bijection from
+the words of length $2^{n-1}-n$ onto the de Bruijn sequences with a
+fixed beginning. All earlier rounds had missed it. The third version
+called the fixed root an addition without this exception. The abstract,
+Section~\ref{sec:bk} and the list of what is not claimed say so now.
+\item What the third version said about \cite{FO56} and \cite{Etz91}
+at second hand is now taken from the papers: the definition, the
+cases $k\le 6$ and the printed sequence for $k=6$
+(Section~\ref{sec:chains}), and the Cutting Method with the squares of
+prime order (Remark~\ref{rem:tuscan}). By \cite{FO56} the definition is
+from a note of 1955 \cite{FO55}. The graph with the new vertex of
+Lemma~\ref{lem:root} is in a proof of \cite{Orl78}, to which the review
+had pointed.
+\item Lemma~\ref{lem:double} and the plan of its proof are in
+\cite{Sam57}; the third version did not know whether the proof was
+Sampford's. The correspondence with the cycles on one more symbol in
+Remark~\ref{rem:tuscan} is there as well. The orders that were known in
+1957 and Sampford's remark that no general construction was known are
+quoted in Section~\ref{sec:chains}.
+\item The papers \cite{HSB04} and \cite{SBSH97} are about de Bruijn
+sequences of order $2$ over any alphabet, but about other measures than
+the discrepancy (Section~\ref{sec:chains}). Of the first Claude read
+two preprints, dated August 2001 and January 2002.
+\item Claude found \cite{Mor87} in the archive of its journal and the
+Russian original of \cite{Mor93} at Math-Net.Ru. The second and third
+version said, after \cite{Mor90}, that \cite{Mor87} proves
+$\E W=V(\ln V+O(1))$; its lower bound is weaker
+(Remark~\ref{rem:cover}). The value $V(\ln V+\gamma+o(1))$ of that
+remark does not depend on this. In \cite{Mor87} and in \cite{Mor91}
+this value is what would follow from a property that is not proved
+there; the limit law is Theorem~1 of \cite{Mor91}, as it was quoted.
+The paper \cite{Mor91} came last, and revision 3.2 differs from 3.1 only
+in what it says about that paper.
+\item The program \texttt{order2\_chain.py} builds the squares of
+\cite{San60} and of \cite{Etz91} and tests the sequences that are
+printed in \cite{FO56} and \cite{Sam57} (Section~\ref{sec:checks}). The
+$29$ sequences of the list of Nonyane and Theobald were tested with it
+as well.
+\end{itemize}
+Not read: \cite{NT07}, the published texts of \cite{BK} and
+\cite{HSB04}, and \cite{FO55}. The text says where it relies on them.
+
+\subsection{The fourth version}
+
+Alasuutari gave the revision 3.2 to GPT~6.2 Astra once more, in the
+same program and mode as before. Its review recommends a minor
+revision. It reports that it found no gap in
+Theorems~\ref{thm:max} to~\ref{thm:sample} or in
+Proposition~\ref{prop:wilson}, that the ten files of the package and the
+files in the PDF agree, and that it ran the changed program again. It
+found the following; once more all earlier rounds had missed it.
+\begin{itemize}[leftmargin=*]
+\item Orlin's proof of 1978 contains a bijection for a given root from
+the same number of symbols as Theorem~\ref{thm:sample}. The earlier
+versions called the fixed root an addition of this text. The abstract,
+the introduction, Section~\ref{sec:bk} and the list of what is not
+claimed were changed.
+\item The revision 3.2 said that we found no place where the mean cover
+time with Euler's constant is stated as proved. For two symbols it is
+stated in \cite{MW}. This is the third statement of that kind in this
+text that was wrong; Claude had written it an hour before, after a
+search of a few minutes.
+\item Remark~\ref{rem:tuscan} quoted three theorems of \cite{Etz91} for
+primes for which they do not hold, $p=3$ and $p=5$.
+\item Sections~\ref{sec:claims} and~\ref{sec:not} said for which
+$k$ Theorem~\ref{thm:order2} is new, and the ranges were wrong in both
+directions: no designs exist for $k=3,4,5$, and for some $k\ge 35$ the
+sequences follow from the decompositions of Remark~\ref{rem:tuscan}.
+The review proposed to claim the construction for every $k\ge 6$
+instead, and it found the sentence of \cite{Bro12} that is quoted in
+Section~\ref{sec:chains}.
+\item The inverse of the bijection of Theorem~\ref{thm:sample} in
+linear time, with a program (after the proof of the theorem).
+\item The lexicographically least de Bruijn sequence has the largest
+discrepancy for $n=2$ and $n=3$ (Section~\ref{sec:max}), and the
+sequence of \cite[Algorithm~I]{HSB04} is this sequence for order $2$.
+\item The program of \cite{JAGM08} uses Wilson's algorithm on graphs
+that include the graphs $G_m$ (Section~\ref{sec:wilson}).
+\item Smaller points: Sampford's sequences ``for every $k$ up to $11$''
+in Section~\ref{sec:chains}, which included orders without sequences;
+the lists of Lemma~\ref{lem:root}; one symbol in the proof of
+Theorem~\ref{thm:sample}; the means that are compared in
+Remark~\ref{rem:cover}, and the vertex in which the walk starts; the
+version of Python in the file \texttt{README.txt}.
+\item The review could read \cite{NT07}, which Claude could not, and
+reports what Section~\ref{sec:chains} now says about it.
+\end{itemize}
+Claude checked these points against the sources and with programs
+before it changed the text: it read the passages of \cite{MW},
+\cite{Bro12} in the author's version and \cite{JAGM08}, it wrote the
+map of Orlin's proof and the inverse as programs of its own, and it
+compared its inverse with the program of the review. Three proposals of
+the review were not taken up and not checked: a way to obtain the map
+of Hurlbert's proposal from Euler circuits; the mean of the time until
+every word of a given set has occurred; and a form of the expansion in
+Remark~\ref{rem:cover} that is uniform in the vertex where the walk
+starts. The changes of the fourth version are Claude's, apart from what
+is credited to the review. The other two agents have audited the first
+version only.
+
+The revision 4.1 followed on the same day, when Alasuutari supplied
+\cite{FM78}, which the fourth version cited without having read it.
+Section~\ref{sec:max} now says how the order of that paper differs from
+the one used here, and \texttt{max\_discrepancy.py} compares the
+sequence that is printed there. One assertion of
+\texttt{order2\_chain.py} for $p=5$, which Claude had written with the
+numbers put in by hand, now computes them. Nothing else was changed.
+
+\subsection{The revision 4.2}
+
+Alasuutari had given the revision 3.2 to Gemini Neon as well, in the
+Gemini app for Android with its deep research mode and high effort.
+Its review arrived after the revision 4.1. It found no error in the
+theorems and asks for small changes. It could not read \cite{Orl78},
+\cite{Hur07}, \cite{Etz91}, \cite{Til80} and \cite{ES14}, and it does
+not have the findings of the other review of the same revision. Two of
+its points had been met by the fourth version: which means are compared
+in Remark~\ref{rem:cover}, and the vertex in which the walk starts. The
+revision 4.2 takes up the others, in the text only. The bound for the
+tail in Remark~\ref{rem:cover} says where $\E W=O(V\ln V)$ comes from.
+The proof of Lemma~\ref{lem:root} says that Theorem~\ref{thm:bk} needs
+no edge out of a vertex. The proofs of
+Propositions~\ref{prop:lower} and~\ref{prop:blocks} name one case each
+that they covered without a word. The polynomial for $k=4$ stands after
+Lemma~\ref{lem:P}. The method of \cite{FG77} needs $V$ attempts on
+average, not ``about $V$''. The reference \cite{SG25} has its article
+number. The review also asks to compare five places with the source of
+this text, where the copy of the PDF that it read may have lost a sign
+or a letter; the source is right in all five. Not taken up: a smaller
+bound than $kV$ for the numbers in Theorem~\ref{thm:sample}, which is
+true as it stands; the advice to submit Sections~\ref{sec:max}
+and~\ref{sec:min} and Section~\ref{sec:tree} as two papers, which is for
+Alasuutari to decide; and a look into the book of A.~P.~Street and
+D.~J.~Street, \emph{Combinatorics of Experimental Design} (1987), which
+the review names as a place where the designs of Section~\ref{sec:min}
+may be treated and which we have not seen.
+
+\begin{thebibliography}{99}
+\bibitem{AB51} T.~van Aardenne-Ehrenfest, N.~G.~de Bruijn,
+\emph{Circuits and trees in oriented linear graphs}, Simon Stevin 28
+(1951), 203--217.
+\bibitem{Agu07} G.~K.~Aguirre, \emph{Continuous carry-over designs for
+fMRI}, NeuroImage 35 (2007), 1480--1494.
+\bibitem{AMM11} G.~K.~Aguirre, M.~G.~Mattar, L.~Magis-Weinberg, \emph{de
+Bruijn cycles for neural decoding}, NeuroImage 56 (2011), 1293--1300.
+\bibitem{askai} J.~Alasuutari, \emph{AskAI}, software,
+\url{https://github.com/imaami/askai}.
+\bibitem{AF} D.~Aldous, J.~A.~Fill, \emph{Reversible Markov chains and
+random walks on graphs}, unfinished monograph, 2002 (recompiled 2014),
+Chapter~2.
+\bibitem{ABMPS} N.~\'Alvarez, V.~Becher, M.~Mereb, I.~Pajor, C.~M.~Soto,
+\emph{De Bruijn sequences with minimum discrepancy}, Math.\ Comp.,
+published electronically on 4 May 2026,
+\url{https://doi.org/10.1090/mcom/4200}; arXiv:2407.17367v1, 2024.
+\bibitem{BG09} J.~Bang-Jensen, G.~Z.~Gutin, \emph{Digraphs: theory,
+algorithms and applications}, second edition, Springer, 2009.
+\bibitem{BK} H.~Bidkhori, S.~Kishore, \emph{Counting the spanning trees
+of a directed line graph}, arXiv:0910.3442v1, 2009; published as \emph{A
+bijective proof of a theorem of Knuth}, Combin.\ Probab.\ Comput.\ 20
+(2011), 11--25.
+\bibitem{Bro12} J.~L.~Brooks, \emph{Counterbalancing for serial order
+carryover effects in experimental condition orders}, Psychological
+Methods 17 (2012), 600--614; read in the author's final version,
+\url{https://kar.kent.ac.uk/33134/}, p.~8.
+\bibitem{site} \emph{De Bruijn Sequence and Universal Cycle
+Constructions} (2026), \url{https://debruijnsequence.org}; the pages on
+research problems (\texttt{/db/problems}) and on properties
+(\texttt{/db/props}) as read on 27 November 2026.
+\bibitem{ES14} M.~N.~Ellingham, J.~Z.~Schroeder, \emph{Orientable
+Hamilton cycle embeddings of complete tripartite graphs II: voltage
+graph constructions and applications}, J.\ Graph Theory 77 (2014),
+219--236.
+\bibitem{Etz91} T.~Etzion, \emph{Hamiltonian decomposition of $K^*_n$,
+patterns with distinct differences, and Tuscan squares}, Discrete Math.\
+91 (1991), 259--276.
+\bibitem{FG77} W.~Fernandez de la Vega, A.~Gu\'enoche,
+\emph{Construction de mots circulaires al\'eatoires uniform\'ement
+distribu\'es}, Math.\ Sci.\ Hum.\ 58 (1977), 25--29.
+\bibitem{FO55} D.~J.~Finney, A.~D.~Outhwaite, \emph{Serially balanced
+sequences}, Nature 176 (1955), 748; cited from \cite{FO56}, not read.
+\bibitem{FO56} D.~J.~Finney, A.~D.~Outhwaite, \emph{Serially balanced
+sequences in bioassay}, Proc.\ Roy.\ Soc.\ London Ser.\ B 145 (1956),
+493--507.
+\bibitem{FM78} H.~Fredricksen, J.~Maiorana, \emph{Necklaces of beads in
+$k$ colors and $k$-ary de Bruijn sequences}, Discrete Math.\ 23 (1978),
+207--210.
+\bibitem{GS22} D.~Gabri\'c, J.~Sawada, \emph{Investigating the
+discrepancy property of de Bruijn sequences}, Discrete Math.\ 345
+(2022), 112780; arXiv:2005.01638v2.
+\bibitem{GT85} S.~W.~Golomb, H.~Taylor, \emph{Tuscan squares -- a new
+family of combinatorial designs}, Ars Combin.\ 20B (1985), 115--132.
+\bibitem{GO81} L.~J.~Guibas, A.~M.~Odlyzko, \emph{String overlaps,
+pattern matching, and nontransitive games}, J.\ Combin.\ Theory Ser.\ A
+30 (1981), 183--208.
+\bibitem{HSB04} Y.~Hsieh, H.~Sohn, D.~Bricker, \emph{Generating $(n,2)$
+de Bruijn sequences with some balance and uniformity properties}, Ars
+Combin.\ 72 (2004), 277--286; read as preprints dated August 2001 and
+January 2002.
+\bibitem{Hur07} G.~H.~Hurlbert, \emph{On encodings of spanning trees},
+Discrete Appl.\ Math.\ 155 (2007), 2594--2600.
+\bibitem{JAGM08} M.~Jiang, J.~Anderson, J.~Gillespie, M.~Mayne,
+\emph{uShuffle: a useful tool for shuffling biological sequences while
+preserving the $k$-let counts}, BMC Bioinformatics 9 (2008), 192.
+\bibitem{KMUW96} D.~Kandel, Y.~Matias, R.~Unger, P.~Winkler,
+\emph{Shuffling biological sequences}, Discrete Appl.\ Math.\ 71 (1996),
+171--185.
+\bibitem{Lev11} L.~Levine, \emph{Sandpile groups and spanning trees of
+directed line graphs}, J.\ Combin.\ Theory Ser.\ A 118 (2011),
+350--364; arXiv:0906.2809.
+\bibitem{Mat88} P.~Matthews, \emph{Covering problems for Markov chains},
+Ann.\ Probab.\ 16 (1988), 1215--1228.
+\bibitem{Mor87} T.~F.~M\'ori, \emph{On the expectation of the maximum
+waiting time}, Ann.\ Univ.\ Sci.\ Budapest.\ Sect.\ Comput.\ 7 (1987),
+111--115.
+\bibitem{Mor90} T.~F.~M\'ori, \emph{More on the waiting time till each of
+some given patterns occurs as a run}, Canad.\ J.\ Math.\ 42 (1990),
+915--932.
+\bibitem{Mor91} T.~F.~M\'ori, \emph{On the waiting time till each of some
+given patterns occurs as a run}, Probab.\ Theory Related Fields 87
+(1991), 313--323.
+\bibitem{Mor93} T.~F.~M\'ori, \emph{Random walks on de Bruijn graphs},
+Theory Probab.\ Appl.\ 37 (1993), no.~1, 158--160; Russian original:
+Teor.\ Veroyatnost.\ i Primenen.\ 37 (1992), no.~1, 194--197.
+\bibitem{NT07} B.~A.~S.~Nonyane, C.~M.~Theobald, \emph{Design sequences
+for sensory studies: achieving balance for carry-over and position
+effects}, British J.\ Math.\ Statist.\ Psych.\ 60 (2007), 339--349.
+\bibitem{Orl78} J.~B.~Orlin, \emph{Line-digraphs, arborescences, and
+theorems of Tutte and Knuth}, J.\ Combin.\ Theory Ser.\ B 25 (1978),
+187--198.
+\bibitem{PW98} J.~G.~Propp, D.~B.~Wilson, \emph{How to get a perfectly
+random sample from a generic Markov chain and generate a random spanning
+tree of a directed graph}, J.\ Algorithms 27 (1998), 170--217.
+\bibitem{Ruk19} J.~Rukavicka, \emph{Bijections in de Bruijn graphs},
+arXiv:1702.06906v1, 2017; by the arXiv record published in Ars Combin.\
+143 (2019), 215--226.
+\bibitem{Sam57} M.~R.~Sampford, \emph{Methods of construction and
+analysis of serially balanced sequences}, J.\ Roy.\ Statist.\ Soc.\
+Ser.\ B 19 (1957), 286--304.
+\bibitem{San60} E.~Sandved, \emph{A type of serially balanced
+experimental designs}, Math.\ Scand.\ 8 (1960), 43--54.
+\bibitem{SG25} J.~Sawada, D.~Gabri\'c, \emph{Las Vegas algorithms to
+generate universal cycles and de Bruijn sequences uniformly at random},
+RAIRO Theor.\ Inform.\ Appl.\ 59 (2025), article~21;
+arXiv:2510.16545v3.
+\bibitem{SBSH97} H.-S.~Sohn, D.~L.~Bricker, J.~R.~Simon, Y.~Hsieh,
+\emph{Optimal sequences of trials for balancing practice and repetition
+effects}, Behavior Research Methods, Instruments, \& Computers 29
+(1997), 574--581.
+\bibitem{The} C.~Theobald, \emph{DesignSequence}, web page of
+Biomathematics and Statistics Scotland,
+\url{https://www.bioss.ac.uk/people/cmt-designseq}, as read on 28
+November 2026; with the documents \emph{List of best design sequences}
+by A.~Nonyane and A.~Mann, September 2006, and \emph{Algorithms for
+generating design sequences}.
+\bibitem{Til80} T.~W.~Tillson, \emph{A Hamiltonian decomposition of
+$K^*_{2m}$, $2m\ge 8$}, J.\ Combin.\ Theory Ser.\ B 29 (1980), 68--74.
+\bibitem{MW} E.~W.~Weisstein, \emph{Coin Tossing}, MathWorld,
+\url{https://mathworld.wolfram.com/CoinTossing.html}, as read on 28
+November 2026.
+\bibitem{Wil96} D.~B.~Wilson, \emph{Generating random spanning trees
+more quickly than the cover time}, Proc.\ 28th ACM Symposium on Theory
+of Computing, 1996, 296--303.
+\end{thebibliography}
+
+\end{document}

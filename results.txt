@@ -1,0 +1,147 @@
+$ python3 dbcheck.py
+discrepancy() equals the definition on 3000 random cyclic words
+all_de_bruijn() gives (k!)^(k^(n-1)) / k^n sequences in 8 small cases
+
+$ python3 max_discrepancy.py 1100000
+table of D(k, n) and the special cases k = 2, k = 4, n = 2: ok
+Lemma 7 (sum of the positive scores) by enumeration, k = 2..7: ok
+P/n as the number of words of length n - 1 with the score 0 or 1, and as a coefficient of (1 + z)(1 + (k-2)z + z^2)^(n-1), k = 2..7: ok
+Lemma 5 (the identity) on 2000 random cyclic words: ok
+  all sequences, k=2 n=1: discrepancy -> count {1: 1}, D = 1
+  all sequences, k=2 n=2: discrepancy -> count {2: 1}, D = 2
+  all sequences, k=2 n=3: discrepancy -> count {3: 2}, D = 3
+  all sequences, k=2 n=4: discrepancy -> count {4: 8, 5: 8}, D = 5
+  all sequences, k=2 n=5: discrepancy -> count {5: 224, 6: 688, 7: 912, 8: 224}, D = 8
+  all sequences, k=3 n=1: discrepancy -> count {1: 2}, D = 1
+  all sequences, k=3 n=2: discrepancy -> count {3: 24}, D = 3
+  all sequences, k=4 n=1: discrepancy -> count {1: 6}, D = 1
+  all sequences, k=4 n=2: discrepancy -> count {3: 9072, 4: 11664}, D = 4
+  all sequences, k=3 n=3: discrepancy -> count {3: 300, 4: 37260, 5: 198984, 6: 136704}, D = 6
+largest discrepancy over all sequences equals D(k, n): ok
+DB_max(n) of [GS22] is one of the sequences of Proposition 11 (with a = 0, c = 1) and has discrepancy D(2, n): ok for n = 2..16
+the sequence that is printed in [FM78] for k = 3, n = 4 is the lexicographically least sequence with the symbols 0 and 2 exchanged
+the lexicographically least sequence [FM78] has discrepancy D(k, n) for n = 2, 3 and k = 2..8; of the 35 pairs with k <= 8, n <= 7 and k^n <= 40000 it has D(k, n) for (k, n) = (2, 2), (3, 2), (4, 2), (5, 2), (6, 2), (7, 2), (8, 2), (2, 3), (3, 3), (4, 3), (5, 3), (6, 3), (7, 3), (8, 3), (2, 4), (2, 5); for (3, 4) it has 14, and D(3, 4) = 15
+the sequence of [HSB04, Algorithm I] is the least sequence of order 2 and has the largest discrepancy k: ok for k = 3..30
+Proposition 11: the sequence is de Bruijn and has discrepancy D(k, n) for
+  k=2: n = 1..20
+  k=3: n = 1..12
+  k=4: n = 1..10
+  k=5: n = 1..8
+  k=6: n = 1..7
+  k=7: n = 1..7
+  k=8: n = 1..6
+  k=9: n = 1..6
+  k=10: n = 1..6
+  k=16: n = 1..5
+  (87 pairs, 77 of them with n >= 2)
+
+$ python3 order2_chain.py 600
+k = 6..600: the construction gives a chain for every k
+k = 6..48: the cyclic word is a de Bruijn sequence of order 2 with discrepancy 2 by the linear scan; k = 6..24: also from the definition
+colour formulas of the cycles C_i: ok for m = 2..60
+successors in Q, Q' and R and the differences of the steps: ok for odd m = 5..59; for m = 3 the paths Q and Q' share two arcs
+chains on 2 symbols with first word 01..1: 1
+chains on 3 symbols with first word 01..2: 0
+chains on 4 symbols with first word 01..3: 0
+chains on 5 symbols with first word 01..4: 0
+chains on 6 symbols with first word 01..5: 324
+chains on 7 symbols with first word 01..6: 175588
+least discrepancy over all sequences, k=3, n=2: 3
+least discrepancy over all sequences, k=4, n=2: 3
+Remark 20: the path of [Til80, Fig. 1] gives a chain for k = 9, and the path of [Til80, Proposition 2] for k = 7, 11, ..., 599
+Remark 20: after the doubling of [Til80, Proposition 4] and the removal of any vertex the paths cannot be ordered as a chain: ok for h = 7, 11, 15, 19 from the paths of [Til80], and from the chains above for h = 7, 9, 11, 13, 15, 19
+Remark 20: the squares of [Etz91] for p = 11 and p = 7 equal the printed ones; the squares of [Etz91, Theorem 1] are chains for the 56 primes p = 3 (mod 4) from 7 to 599; those of [Etz91, Theorem 2] for p = 7, 13, 19, 61, 67, 97, 127
+Section 4.1: the sequence for six letters of [FO56, p. 495] is a chain; so are the sequences of [Sam57, Table 3] for 6, 7, 7, 8, 9, 10, 11 letters, and the blocks of [Sam57, Section 8] for 14 letters, joined at their ends
+Section 4.1: five rows of the square of [San60] for k = 18 equal the printed ones; the construction gives a chain for the 149 values k = 2 (mod 4) from 6 to 598
+k=5, n=2: 0011234402133204103142243 has discrepancy 2; a search finds 240 such sequences: its 120 renamings and the 120 renamings of its reversal
+
+$ python3 witnesses.py
+k=3 n=3: de Bruijn sequence of length 27, discrepancy 3
+k=3 n=4: de Bruijn sequence of length 81, discrepancy 4
+k=4 n=3: de Bruijn sequence of length 64, discrepancy 3
+k=3 n=5: de Bruijn sequence of length 243, discrepancy 5
+k=5 n=3: de Bruijn sequence of length 125, discrepancy 3
+
+$ python3 uniform_tree.py
+sigma: the linear-time version equals the definition on 3600 random tree arrays with random roots; the result is an in-tree whose root ends in the old root
+the root 0 by the loop (the form of Lemma 22 in the first two versions): holds on the 567 of these arrays whose tree has the root 0, and on 1700 more arrays with this root (627 with the loop in the last free entry, 1073 without)
+Lemma 23: on 4000 random tree arrays of random graphs with loops and parallel edges, the statements (i) and (ii) of the proof hold before every step, and the result equals the definition and is an in-tree of the line graph
+  k=2 G_1: for each of the 2 roots the 1 inputs give every in-tree with this root exactly once
+  k=2 G_2: for each of the 4 roots the 2 inputs give every in-tree with this root exactly once
+  k=2 G_3: for each of the 8 roots the 16 inputs give every in-tree with this root exactly once
+  k=2 G_4: for each of the 16 roots the 2048 inputs give every in-tree with this root exactly once
+  k=3 G_1: for each of the 3 roots the 3 inputs give every in-tree with this root exactly once
+  k=3 G_2: for each of the 9 roots the 729 inputs give every in-tree with this root exactly once
+  k=4 G_1: for each of the 4 roots the 16 inputs give every in-tree with this root exactly once
+  k=5 G_1: for each of the 5 roots the 125 inputs give every in-tree with this root exactly once
+  k=6 G_1: for each of the 6 roots the 1296 inputs give every in-tree with this root exactly once
+Theorem 3: the tower is a bijection for every root in these cases (47941 trees, each compared with a list of all in-trees); for the root 0 it is the map of the first two versions
+the inverse of the tower gives the root and the symbols back for each of these trees
+the map from Orlin's proof is a bijection for every root in the same cases; it gives the tree of Theorem 3 for 13233 of the 47941 inputs
+the inverse also gives the input back on 21 random inputs, and the tower gives back 21 trees of Wilson's algorithm from their codes, for graphs with up to 16384 vertices
+  k=2 G_1: 2 inputs give 1 different in-trees for each of the 2 roots
+  k=2 G_2: 8 inputs give 2 different in-trees for each of the 4 roots
+  k=2 G_3: 128 inputs give 16 different in-trees for each of the 8 roots
+  k=2 G_4: 32768 inputs give 2048 different in-trees for each of the 16 roots
+  k=3 G_1: 9 inputs give 3 different in-trees for each of the 3 roots
+  k=3 G_2: 6561 inputs give 729 different in-trees for each of the 9 roots
+  k=4 G_1: 64 inputs give 16 different in-trees for each of the 4 roots
+  k=5 G_1: 625 inputs give 125 different in-trees for each of the 5 roots
+  k=6 G_1: 7776 inputs give 1296 different in-trees for each of the 6 roots
+with k - 1 free entries at every vertex the tower is a bijection onto the in-trees with all roots in these cases
+  k=2 n=2: the 1 inputs give every de Bruijn sequence exactly once
+  k=2 n=3: the 2 inputs give every de Bruijn sequence exactly once
+  k=2 n=4: the 16 inputs give every de Bruijn sequence exactly once
+  k=2 n=5: the 2048 inputs give every de Bruijn sequence exactly once
+  k=3 n=2: the 24 inputs give every de Bruijn sequence exactly once
+  k=3 n=3: the 373248 inputs give every de Bruijn sequence exactly once
+Corollary 24: trees and orders to sequences is a bijection in these cases
+  k=2 G_1: mean commute time to a random vertex equals the formula for all 2 roots; root 0: 2; largest hitting time 2
+  k=2 G_2: mean commute time to a random vertex equals the formula for all 4 roots; root 0: 7; largest hitting time 6
+  k=2 G_3: mean commute time to a random vertex equals the formula for all 8 roots; root 0: 18; largest hitting time 14
+  k=2 G_4: mean commute time to a random vertex equals the formula for all 16 roots; root 0: 41; largest hitting time 30
+  k=2 G_5: mean commute time to a random vertex equals the formula for all 32 roots; root 0: 88; largest hitting time 62
+  k=3 G_1: mean commute time to a random vertex equals the formula for all 3 roots; root 0: 4; largest hitting time 3
+  k=3 G_2: mean commute time to a random vertex equals the formula for all 9 roots; root 0: 18; largest hitting time 12
+  k=3 G_3: mean commute time to a random vertex equals the formula for all 27 roots; root 0: 62; largest hitting time 39
+  k=4 G_1: mean commute time to a random vertex equals the formula for all 4 roots; root 0: 6; largest hitting time 4
+  k=4 G_2: mean commute time to a random vertex equals the formula for all 16 roots; root 0: 33; largest hitting time 20
+  k=5 G_2: mean commute time to a random vertex equals the formula for all 25 roots; root 0: 52; largest hitting time 30
+  k=2 G_4 root 0: 200000 runs of Wilson's algorithm, mean steps 40.929 +- 0.061, formula 41
+  k=2 G_4 root 1: 200000 runs of Wilson's algorithm, mean steps 27.053 +- 0.027, formula 27
+  k=2 G_8 root 0: 20000 runs of Wilson's algorithm, mean steps 752.947 +- 3.527, formula 757
+  k=2 G_8 root 1: 20000 runs of Wilson's algorithm, mean steps 499.857 +- 1.742, formula 503
+  k=3 G_3 root 0: 100000 runs of Wilson's algorithm, mean steps 62.138 +- 0.116, formula 62
+  k=3 G_3 root 1: 100000 runs of Wilson's algorithm, mean steps 49.869 +- 0.077, formula 50
+  k=4 G_3 root 0: 30000 runs of Wilson's algorithm, mean steps 143.556 +- 0.469, formula 144
+  k=4 G_3 root 1: 30000 runs of Wilson's algorithm, mean steps 123.875 +- 0.353, formula 124
+  k=10 G_2 root 0: 30000 runs of Wilson's algorithm, mean steps 208.098 +- 0.629, formula 207
+  k=10 G_2 root 1: 30000 runs of Wilson's algorithm, mean steps 197.040 +- 0.566, formula 197
+Proposition 25: ok (the simulated means differ from the formula by at most 1.98 of their standard errors)
+Wilson's algorithm without the loops: in the same eleven graphs the mean number of steps is smaller by the sum of the commute times between the root and the k constant words, divided by kV, for every root; this is 1.000 to 3.188 steps, and 2 - 2/V for a constant root
+
+$ ./enumerate 3 2
+k=3 n=2: 24 sequences; discrepancy -> count: 3:24
+  a sequence with the least discrepancy: 001021122
+  a sequence with the largest discrepancy: 001021122
+
+$ ./enumerate 4 2
+k=4 n=2: 20736 sequences; discrepancy -> count: 3:9072 4:11664
+  a sequence with the least discrepancy: 0010211303122332
+  a sequence with the largest discrepancy: 0010203112132233
+
+$ ./enumerate 3 3
+k=3 n=3: 373248 sequences; discrepancy -> count: 3:300 4:37260 5:198984 6:136704
+  a sequence with the least discrepancy: 000112120020211102201012221
+  a sequence with the largest discrepancy: 000100201101202102211121222
+
+$ ./enumerate 2 6
+k=2 n=6: 67108864 sequences; discrepancy -> count: 6:982432 7:5420508 8:11314128 9:16837844 10:16828408 11:10013000 12:5024416 13:688128
+  a sequence with the least discrepancy: 0000001010110010111000110110100100111011110101000100001111110011
+  a sequence with the largest discrepancy: 0000001000011000101001001101000111001011001111010101110110111111
+
+$ ./enumerate 5 2
+k=5 n=2: 995328000 sequences; discrepancy -> count: 2:240 3:47305920 4:711846480 5:236175360
+  a sequence with the least discrepancy: 0011234402133204103142243
+  a sequence with the largest discrepancy: 0010203041121314223243344
+
