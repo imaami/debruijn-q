@@ -1,6 +1,8 @@
 import DeBruijn.Values
 import DeBruijn.MinDiscrepancy
 import DeBruijn.Sampling
+import DeBruijn.ForwardSampling
+import DeBruijn.TreeFastInverse
 import DeBruijn.Witnesses
 
 /-!
@@ -42,3 +44,11 @@ elab "#assert_standard_axioms " ids:ident+ : command => do
   DeBruijn.TreeCoding.spanningTreeCode
   DeBruijn.TreeCoding.wordProbability_independent
   DeBruijn.fixed_root_sampling
+  DeBruijn.fixed_root_sampling_linear
+  DeBruijn.TreeCoding.Tower.sample_eq
+  DeBruijn.TreeCoding.Tower.sampling_resources
+  DeBruijn.TreeCoding.Tower.parent_word_bound
+  DeBruijn.TreeCoding.Tower.counter_word_bound
+  DeBruijn.Bidkhori.Fast.indexed_realizes
+  DeBruijn.Bidkhori.Fast.inverseRun_correct
+  DeBruijn.Bidkhori.Fast.inverseRun_passes
