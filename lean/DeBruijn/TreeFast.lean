@@ -45,7 +45,8 @@ private theorem newlyEligible {S : Finset E} {rows : Rows V E} {f e : E} {v : V}
     simpa [removeHead,head] using (List.mem_cons.mp he).resolve_left (Ne.symm ne)
   · simpa [removeHead,eq] using he
 
-private def consume (G : ArcGraph V E) (ec : E ≃o Fin M) (vc : V ≃ Fin N)
+/-- Pop the chosen row and update the counters before continuing the walk. -/
+def consume (G : ArcGraph V E) (ec : E ≃o Fin M) (vc : V ≃ Fin N)
     (tab : Vector (List (Option E)) N) (a : Vector ℕ M) (sel : Selection) (f : E)
     (next : Vector (List (Option E)) N → Vector ℕ M → Cursor →
       Option (List (E × Option E) × ℕ)) : Option (List (E × Option E) × ℕ) := do

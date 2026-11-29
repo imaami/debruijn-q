@@ -1,5 +1,4 @@
-import DeBruijn.TreeBijection
-import DeBruijn.TreeNumbering
+import DeBruijn.FastTower
 
 /-!
 # Reference sampler cross-checks
@@ -16,7 +15,9 @@ private def checkExample {k m : ℕ} (hk : 2 ≤ k) (root : Fin m → Fin k)
   let code := spanningTreeCode hk m root
   let tree := code symbols
   let parents := List.ofFn fun i => (tree.parent (wordNumber.symm i)).map (· (Fin.last m))
-  parents == expected && List.ofFn (code.symm tree) == List.ofFn symbols
+  let fast := (Tower.sample hk m (wordNumber root) symbols).map fun (r, table) => (r, table.toList)
+  parents == expected && fast == some (wordNumber root, expected) &&
+    List.ofFn (code.symm tree) == List.ofFn symbols
 
 #guard checkExample (k := 2) (m := 3) (by decide) ![0,1,1] ![1,0,1,1]
   [some 1, some 1, some 1, none, some 0, some 1, some 1, some 0]

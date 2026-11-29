@@ -33,6 +33,23 @@ in the appropriate numbered alphabet. -/
 def stageSpace (edges vertices cells steps : ℕ) : ℕ :=
   2*edges + 2*vertices + 4*cells + 4*steps
 
+/-- A successful initialized traversal visits one edge and consumes one cell for
+every edge of the graph. These equalities justify charging the numbered run
+by its vector capacity. -/
+theorem run_shape (ec : E ≃o Fin M) (vc : V ≃ Fin N)
+    (positive : ∀ v, 0 < G.indegree v) (a : G.TreeArray) {log probes}
+    (h : run G ec vc (arrayRows G a) = some (log, probes)) :
+    rowEntries (arrayRows G a) = M ∧ log.length = M := by
+  have hr := arrayRows_valid positive a
+  have hM : (Finset.univ : Finset E).card = M := by simpa using Fintype.card_congr ec.toEquiv
+  obtain ⟨ls,tr,_,_⟩ := hr.decode
+  obtain ⟨n,_,he⟩ := run_eq ec vc tr
+  rw [h] at he
+  obtain ⟨rfl,rfl⟩ := Prod.mk.inj (Option.some.inj he)
+  obtain ⟨keys,nodup⟩ := tr.edges
+  exact ⟨(residual_entries hr).trans hM,
+    by simpa [keys, hM] using (List.toFinset_card_of_nodup nodup).symm⟩
+
 /-- The work and space bounds concern the transcript actually returned by
 `Fast.run`. Its length, the initialized cell count, and the scan work come
 from the decoded tree array. The two constants are independent of both
@@ -43,9 +60,9 @@ theorem stage_resources (ec : E ≃o Fin M) (vc : V ≃ Fin N)
       stageWork M N (rowEntries (arrayRows G a)) log.length probes ≤ 16*M ∧
       stageSpace M N (rowEntries (arrayRows G a)) log.length ≤ 12*M := by
   have hr := arrayRows_valid positive a
-  have hM : (Finset.univ : Finset E).card = M := by
-    simpa using Fintype.card_congr ec.toEquiv
-  have cells : rowEntries (arrayRows G a) = M := (residual_entries hr).trans hM
+  obtain ⟨log,tr,_,_⟩ := hr.decode
+  obtain ⟨probes,hp,he⟩ := run_eq ec vc tr
+  obtain ⟨cells,hsteps⟩ := run_shape ec vc positive a he
   have hn : N ≤ M := calc
     _ = ∑ _ : V, 1 := by simp [Fintype.card_congr vc]
     _ ≤ rowEntries (arrayRows G a) := by
@@ -54,12 +71,6 @@ theorem stage_resources (ec : E ≃o Fin M) (vc : V ≃ Fin N)
       rw [hr.size]
       exact positive v
     _ = _ := cells
-  obtain ⟨log,tr,_,_⟩ := hr.decode
-  obtain ⟨probes,hp,he⟩ := run_eq ec vc tr
-  obtain ⟨keys,nodup⟩ := tr.edges
-  have hsteps : log.length = M := by
-    have eq := List.toFinset_card_of_nodup nodup
-    simpa [keys, hM] using eq.symm
   exact ⟨log, probes, he, by unfold stageWork; omega, by unfold stageSpace; omega⟩
 
 end DeBruijn.Bidkhori.Fast

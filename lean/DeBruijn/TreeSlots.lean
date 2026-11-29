@@ -24,7 +24,7 @@ theorem stage_indegree (v : Fin j → Fin k) :
   · exact Fintype.card_congr (stageIncomingEquiv v).symm
   · exact Fintype.card_fin k
 
-private theorem sum_rowSize (hk : 2 ≤ k) (t : Fin (k ^ j)) :
+theorem sum_rowSize (hk : 2 ≤ k) (t : Fin (k ^ j)) :
     ∑ i, rowSize k t i = extra k j := by
   have h : ∀ i, rowSize k t i + (if i = t then 1 else 0) = k - 1 := by
     intro i
