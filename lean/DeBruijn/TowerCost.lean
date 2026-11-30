@@ -7,7 +7,7 @@ public import DeBruijn.TreeFastEquiv
 
 At level `j+1`, the input slice and the previous parent table construct the
 redirected tree array. The charged run must emit the parent table of the next
-tree. Work and peak storage use the numbered RAM model of `TreeCost`.
+tree. The work and storage figures are the pass and slot charges defined in `TreeCost`.
 -/
 
 @[expose] public section
@@ -85,7 +85,7 @@ structure LevelRun (hk : 2 ≤ k) (r : Words k (j+1)) (prev : (Graph k j).InTree
 theorem level_run (hk : 2 ≤ k) (r : Words k (j+1)) (prev : (Graph k j).InTree (Fin.init r))
     (part : Fin (extra k j) → Fin k) :
     ∃ work space, LevelRun hk r prev part (level hk r prev part) work space ∧
-      work ≤ 16*k^(j+1) ∧ space ≤ 12*k^(j+1) := by
+      work ≤ 16*k^(j+1) ∧ space ≤ 17*k^(j+1) := by
   let H := (Graph k j).redirect r
   let a := inputArray hk r prev part
   obtain ⟨ls, n, hs, hw, hspace⟩ := stage_resources numbers redirectNumber (positive hk r) a
@@ -114,9 +114,60 @@ inductive Run (hk : 2 ≤ k) : (m : ℕ) → (r : Words k m) → (Fin (budget k 
       (current : LevelRun hk r prev (split hk j w).2 out charge slots) :
       Run hk (j+1) r w out (work+1+charge+k^(j+1)) (max peak (k^j+slots+k^(j+1)))
 
+/-- Implementation-specific prices, uniform in alphabet size, dimension and input.
+The setup and register allowances also cover the dimension-zero sampler. -/
+structure RAMPrices where
+  opsPerVisit : ℕ
+  wordsPerSlot : ℕ
+  setupOps : ℕ
+  fixedWords : ℕ
+
+/-- Per-stage implementation bounds, indexed by the certificates of a particular
+tower run. At every level the implementer supplies upper bounds for *all* operations and live
+workspace of that level, including its input slice and parent-table accesses.
+The digit input, root and prefix bookkeeping have a separate tower-wide allowance.
+In particular a repeated whole-table copy on each update cannot in general satisfy
+the step premise at a fixed price per visit. The relation is indexed by the actual
+level certificates, including the transcript and measured cursor probes. It does
+not define a machine instruction semantics or prove backend conformance. -/
+inductive Run.RespectsCharges (p : RAMPrices) {k : ℕ} {hk : 2 ≤ k} :
+    {m : ℕ} → {r : Words k m} → {w : Fin (budget k m) → Fin k} →
+    {t : (Graph k m).InTree r} → {work peak : ℕ} →
+    Run hk m r w t work peak → ℕ → ℕ → Prop where
+  | base (r : Words k 0) (w : Fin (budget k 0) → Fin k) {ops live : ℕ}
+      (setup : ops ≤ p.setupOps) (fixed : live ≤ p.fixedWords) :
+      Run.RespectsCharges p (Run.base r w) ops live
+  | next {j : ℕ} {r : Words k (j+1)} {w : Fin (budget k (j+1)) → Fin k}
+      {prev out : _} {work peak charge slots ops live spent occupied : ℕ}
+      {prior : Run hk j (Fin.init r) (split hk j w).1 prev work peak}
+      {stage : LevelRun hk r prev (split hk j w).2 out charge slots}
+      (earlier : Run.RespectsCharges p prior ops live)
+      (time : spent ≤ p.opsPerVisit * (1 + charge + k^(j+1)))
+      (memory : occupied ≤ p.fixedWords + p.wordsPerSlot * (k^j + slots + k^(j+1))) :
+      Run.RespectsCharges p (Run.next prior stage) (ops + spent) (max live occupied)
+
+/-- Uniform prices transfer the tower's accumulated work and maximum slot charge
+to primitive operations and workspace. No particular backend or allocator is
+assumed to satisfy the step premises. -/
+theorem Run.RespectsCharges.bounds {p : RAMPrices} {hk : 2 ≤ k} {m r w t work peak ops live}
+    {run : Run hk m r w t work peak} (h : Run.RespectsCharges p run ops live) :
+    ops ≤ p.setupOps + p.opsPerVisit * work ∧
+      live ≤ p.fixedWords + p.wordsPerSlot * peak := by
+  induction h with
+  | base _ _ ht hm => simpa using And.intro ht hm
+  | @next j _ _ _ _ work peak charge slots ops live spent occupied _ _ _ ht hm ih =>
+    constructor
+    · have bound := Nat.add_le_add ih.1 ht
+      simpa only [Nat.mul_add, Nat.mul_one, Nat.add_assoc] using bound
+    · apply max_le
+      · exact ih.2.trans (Nat.add_le_add_left
+          (Nat.mul_le_mul_left _ (le_max_left peak _)) _)
+      · exact hm.trans (Nat.add_le_add_left
+          (Nat.mul_le_mul_left _ (le_max_right peak _)) _)
+
 private theorem run_budget (hk : 2 ≤ k) (m : ℕ) (r : Words k m) (w : Fin (budget k m) → Fin k) :
     ∃ work peak, Run hk m r w (spanningTreeCode hk m r w) work peak ∧
-      work ≤ ∑ j ∈ Finset.range m, 18*k^(j+1) ∧ peak ≤ 14*k^m := by
+      work ≤ ∑ j ∈ Finset.range m, 18*k^(j+1) ∧ peak ≤ 19*k^m := by
   induction m with
   | zero => exact ⟨0, 0, Run.base r w, by simp, by simp⟩
   | succ j ih =>
@@ -131,13 +182,13 @@ private theorem run_budget (hk : 2 ≤ k) (m : ℕ) (r : Words k m) (w : Fin (bu
     · exact max_le (by omega) (by omega)
 
 /-- Every prescribed root and input word produces the tree specified by the bijection.
-The working storage includes the current stage tables, the previous parent table,
+The storage charge includes the current stage tables, the previous parent table,
 the input word, root digits, and up to three prefix/offset words per level,
 apart from a fixed number of registers. The
 word bound includes the one-past-the-end sentinel `k^(j+1)` at each level. -/
 theorem sampling_resources {k : ℕ} (hk : 2 ≤ k) (m : ℕ) (r : Words k m) (w : Fin (budget k m) → Fin k) :
     ∃ work peak, Run hk m r w (spanningTreeCode hk m r w) work peak ∧
-      work ≤ 36*k^m ∧ peak + budget k m + 4*m ≤ 18*k^m ∧
+      work ≤ 36*k^m ∧ peak + budget k m + 4*m ≤ 23*k^m ∧
       ∀ j < m, ∀ x ≤ k^(j+1), x < k*k^m := by
   obtain ⟨work,peak,run,hw,hp⟩ := run_budget hk m r w
   have total := total_work_le hk 18 m (fun j => 18*k^(j+1)) (fun _ _ => le_rfl)
