@@ -24,6 +24,15 @@ variable {β : Type*} {N : ℕ} [NeZero N]
 def cyc (l : List β) (h : l.length = N) : ZMod N → β :=
   fun i => l[i.val]'(h ▸ ZMod.val_lt i)
 
+/-- Read a cyclic position from an array whose length is the period. -/
+def arrayCyc (a : Array β) (h : a.size = N) (i : ZMod N) : β :=
+  a[i.val]'(h ▸ ZMod.val_lt i)
+
+theorem arrayCyc_toArray (l : List β) (h : l.length = N) :
+    arrayCyc l.toArray (by simpa using h) = cyc l h := by
+  funext i
+  exact List.getElem_toArray _
+
 theorem cyc_natCast (l : List β) (h : l.length = N) {j : ℕ} (hj : j < N) :
     cyc l h (j : ZMod N) = l[j]'(h ▸ hj) := by
   simp only [cyc, ZMod.val_natCast_of_lt hj]

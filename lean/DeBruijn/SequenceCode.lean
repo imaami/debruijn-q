@@ -67,8 +67,8 @@ theorem based_unique {a : Fin n → α} (x y : Based a N)
   have zero := (x.val.property a).unique hy hx
   exact Subtype.ext (Subtype.ext (funext fun i => by simp [hp,zero]))
 
-/-- Taking the prescribed window as origin identifies rotation classes with
-based words. In particular, this loses exactly the choice of starting point. -/
+/-- The forward map chooses the unique representative in which the prescribed
+window starts at zero. Its inverse sends that representative to its rotation class. -/
 noncomputable def rotationEquiv (a : Fin n → α) :
     Quotient (rotation α N n) ≃ Based a N where
   toFun := Quotient.lift (base a) (fun x y h =>
@@ -156,52 +156,91 @@ theorem tourLink {a : Fin (m+1) → α} {l : List (Fin (m+1) → α)}
   rw [hhead]
   exact t.close _ (List.getLast?_eq_some_getLast hn)
 
+/-- Materialize the tour once so that each symbol of the based word can be read by index. -/
 def fromTour {a : Fin (m+1) → α} {l : List (Fin (m+1) → α)}
     (t : Best.IsTour (deBruijnGraph α m) a l) (hN : N = Fintype.card α ^ (m+1)) : Based a N := by
   let hl := tourLength t hN
-  let e := cyc l hl
-  have ht : ∀ i, window (read e) i = e i := window_read e (tourLink t hl)
-  refine ⟨⟨read e, ?_⟩, ?_⟩
-  · intro w
+  let indexed := arrayCyc (N := N) l.toArray (by simpa using hl)
+  refine ⟨⟨read indexed, ?_⟩, ?_⟩
+  · rw [show indexed = cyc l hl from arrayCyc_toArray l hl]
+    let e := cyc l hl
+    have ht : ∀ i, window (read e) i = e i := window_read e (tourLink t hl)
+    intro w
     obtain ⟨p,hp,hpw⟩ := List.getElem_of_mem (t.all w)
     have eq : e (p : ZMod N) = w := (cyc_natCast l hl (hl ▸ hp)).trans hpw
     refine ⟨(p : ZMod N), congrFun ((ht _).trans eq), fun i hi => ?_⟩
     exact cyc_injective l hl t.nodup ((ht i).symm.trans ((funext hi).trans eq.symm))
-  · rw [ht]
+  · change window (read indexed) 0 = a
+    rw [show indexed = cyc l hl from arrayCyc_toArray l hl, window_read _ (tourLink t hl)]
     have hp : 0 < l.length := hl.symm ▸ Nat.pos_of_ne_zero (NeZero.ne N)
     have head := t.head
     rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hp] at head
-    exact (by simpa [e,cyc] using Option.some.inj head)
+    exact (by simpa [cyc] using Option.some.inj head)
 
 theorem fromTour_window {a : Fin (m+1) → α} {l : List (Fin (m+1) → α)}
     (t : Best.IsTour (deBruijnGraph α m) a l) (hN : N = Fintype.card α ^ (m+1)) (i : ZMod N) :
-    window (fromTour t hN).val.val i = cyc l (tourLength t hN) i :=
-  window_read _ (tourLink t _) i
+    window (fromTour t hN).val.val i = cyc l (tourLength t hN) i := by
+  change window (read (arrayCyc (N := N) l.toArray (by simpa using tourLength t hN))) i = _
+  rw [arrayCyc_toArray l (tourLength t hN)]
+  exact window_read _ (tourLink t _) i
 
-/-- Circuits beginning with the prescribed edge and de Bruijn words whose
-first window is this edge determine one another, including their starting
-positions. Concatenating with `rotationEquiv` forgets the starting position. -/
+private theorem windows_fromTour (a : Fin (m+1) → α) (hN : N = Fintype.card α ^ (m+1))
+    (t : {l // Best.IsTour (deBruijnGraph α m) a l}) :
+    (⟨windows (fromTour t.property hN).val.val (m+1), windows_isTour _⟩ : {l // Best.IsTour _ a l}) = t := by
+  apply Subtype.ext
+  apply List.ext_getElem
+  · simpa [windows] using (tourLength t.property hN).symm
+  · intro i h₁ h₂
+    simp only [windows, List.getElem_ofFn, fromTour_window]
+    exact cyc_natCast _ _ (tourLength t.property hN ▸ h₂)
+
+private theorem fromTour_windows (a : Fin (m+1) → α) (hN : N = Fintype.card α ^ (m+1))
+    (x : Based a N) : fromTour (windows_isTour x) hN = x := by
+  apply Subtype.ext
+  apply Subtype.ext
+  funext i
+  have e := congrFun (fromTour_window (windows_isTour x) hN i) (0 : Fin (m+1))
+  have hz : cyc (windows x.val.val (m+1)) (tourLength (windows_isTour x) hN) i = window x.val.val i := by
+    change (List.ofFn fun j : Fin N => window (n := m+1) x.val.val (j.val : ZMod N))[i.val]'(by simpa using ZMod.val_lt i) = _
+    rw [List.getElem_ofFn]
+    simp
+  rw [hz] at e
+  simpa [window] using e
+
+/-- Evaluate the preparation step when the input is supplied. The result type
+stays polymorphic here so compiling a function-valued result does not delay
+the preparation until the first (or each subsequent) query. -/
+@[noinline, nospecialize] def preparedEquiv {A S B : Type*}
+    (prepare : A → S) (view : S → B) (back : B → A)
+    (left : Function.LeftInverse back (view ∘ prepare))
+    (right : Function.RightInverse back (view ∘ prepare)) : A ≃ B :=
+  ⟨view ∘ prepare, back, left, right⟩
+
+/-- Read an array of tour edges directly, keeping it in the output word's closure. -/
+def wordOfArray {a : Fin (m+1) → α} (hN : N = Fintype.card α ^ (m+1))
+    (t : {t : Array (Fin (m+1) → α) // Best.IsTour (deBruijnGraph α m) a t.toList}) :
+    Based a N := by
+  let w := read (arrayCyc (N := N) t.val (by simpa using tourLength t.property hN))
+  have hw : w = (fromTour t.property hN).val.val := by
+    change _ = read (arrayCyc (N := N) t.val.toList.toArray (by simpa using tourLength t.property hN))
+    simp [w]
+  exact ⟨⟨w, hw ▸ (fromTour t.property hN).val.property⟩, by
+    change window w 0 = a
+    rw [hw]; exact (fromTour t.property hN).property⟩
+
+/-- Circuits beginning with the prescribed edge and de Bruijn words whose first
+window is that edge determine one another. The forward map materializes its tour
+before producing the word's indexing function. Composing with `(rotationEquiv a).symm`
+then sends the based word to its rotation class. -/
 def tourWordEquiv (a : Fin (m+1) → α) (hN : N = Fintype.card α ^ (m+1)) :
-    {l // Best.IsTour (deBruijnGraph α m) a l} ≃ Based a N where
-  toFun t := fromTour t.property hN
-  invFun x := ⟨windows x.val.val (m+1), windows_isTour x⟩
-  left_inv t := by
-    apply Subtype.ext
-    apply List.ext_getElem
-    · simpa [windows] using (tourLength t.property hN).symm
-    · intro i h₁ h₂
-      simp only [windows, List.getElem_ofFn, fromTour_window]
-      exact cyc_natCast _ _ (tourLength t.property hN ▸ h₂)
-  right_inv x := by
-    apply Subtype.ext
-    apply Subtype.ext
-    funext i
-    have e := congrFun (fromTour_window (windows_isTour x) hN i) (0 : Fin (m+1))
-    have hz : cyc (windows x.val.val (m+1)) (tourLength (windows_isTour x) hN) i = window x.val.val i := by
-      change (List.ofFn fun j : Fin N => window (n := m+1) x.val.val (j.val : ZMod N))[i.val]'(by simpa using ZMod.val_lt i) = _
-      rw [List.getElem_ofFn]
-      simp
-    rw [hz] at e
-    simpa [window] using e
+    {l // Best.IsTour (deBruijnGraph α m) a l} ≃ Based a N := by
+  let prepare (t : {l // Best.IsTour (deBruijnGraph α m) a l}) :
+      {t : Array _ // Best.IsTour (deBruijnGraph α m) a t.toList} :=
+    ⟨t.val.toArray, by simpa using t.property⟩
+  let back (x : Based a N) : {l // Best.IsTour (deBruijnGraph α m) a l} :=
+    ⟨windows x.val.val (m+1), windows_isTour x⟩
+  exact preparedEquiv prepare (wordOfArray hN) back
+    (by intro t; exact windows_fromTour a hN t)
+    (by intro x; exact fromTour_windows a hN x)
 
 end DeBruijn.SequenceCode
