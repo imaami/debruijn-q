@@ -50,45 +50,45 @@ private theorem newlyEligible {S : Finset E} {rows : Rows V E} {f e : E} {v : V}
     simpa [removeHead,head] using (List.mem_cons.mp he).resolve_left (Ne.symm ne)
   · simpa [removeHead,eq] using he
 
-/-- Pop the chosen row and update the counters before continuing the walk. -/
-def consume (G : ArcGraph V E) (ec : E ≃o Fin M) (vc : V ≃ Fin N)
-    (tab : Vector (List (Option E)) N) (a : Vector ℕ M) (sel : Selection) (f : E)
-    (next : Vector (List (Option E)) N → Vector ℕ M → Cursor →
-      Option (List (E × Option E) × ℕ)) : Option (List (E × Option E) × ℕ) := do
-  let v := vc (G.dst f)
-  match tab[v.val] with
-  | [] => none
-  | g :: tail =>
-    let g' := g.map ec
-    let a' := update a (ec f) g'
-    let cand := g'.elim M Fin.val
-    let (log,reads) ← next (tab.set v.val tail) a' (advance sel.pos (ready a') cand)
-    return ((f,g) :: log, sel.probes + reads)
-
-/-- The counters, rows and cursor can all be indexed by words of bounded size.
-The output records the same pairs as `DecodeTrace`. The second component
-counts counter reads by the monotone scan. -/
-def walk (G : ArcGraph V E) (ec : E ≃o Fin M) (vc : V ≃ Fin N) :
+/-- Tail-recursive elimination. Each selected edge contributes one entry to the
+reversed log and its scan probes to the running total. The first empty row or
+out-of-range selection aborts the walk. -/
+def walkAux (G : ArcGraph V E) (ec : E ≃o Fin M) (vc : V ≃ Fin N) :
     ℕ → Vector (List (Option E)) N → Vector ℕ M → Cursor →
-      Option (List (E × Option E) × ℕ)
-  | 0, _, _, _ => some ([],0)
-  | n+1, tab, a, s =>
+    List (E × Option E) → ℕ → Option (List (E × Option E) × ℕ)
+  | 0, _, _, _, revLog, probes => some (revLog.reverse, probes)
+  | n+1, tab, a, s, revLog, probes =>
     let sel := select M (ready a) s
     if bound : sel.edge < M then
-      consume G ec vc tab a sel (ec.symm ⟨sel.edge,bound⟩) (walk G ec vc n)
+      let f := ec.symm ⟨sel.edge, bound⟩
+      let v := vc (G.dst f)
+      match tab[v.val] with
+      | [] => none
+      | g :: tail =>
+        let g' := g.map ec
+        let a' := update a (ec f) g'
+        let next := advance sel.pos (ready a') (g'.elim M Fin.val)
+        walkAux G ec vc n (tab.set v.val tail) a' next ((f,g) :: revLog) (probes + sel.probes)
     else none
 
-/-- The array walk emits precisely the specified transcript. From cursor
-position `s.pos` it probes at most the remaining `M-s.pos` counters, over
-the entire run. -/
-theorem walk_refines {G : ArcGraph V E} (ec : E ≃o Fin M) (vc : V ≃ Fin N)
+/-- Return the transcript in chronological order, together with the number of
+counter reads by the monotone scan. -/
+def walk (G : ArcGraph V E) (ec : E ≃o Fin M) (vc : V ≃ Fin N) (fuel : ℕ)
+    (tab : Vector (List (Option E)) N) (a : Vector ℕ M) (s : Cursor) :=
+  walkAux G ec vc fuel tab a s [] 0
+
+private theorem walkAux_refines {G : ArcGraph V E} (ec : E ≃o Fin M) (vc : V ≃ Fin N)
     {S : Finset E} {rows : Rows V E} {log : List (E × Option E)}
     (tr : DecodeTrace G S rows log) (tab : Vector (List (Option E)) N)
     (a : Vector ℕ M) (s : Cursor) (ht : ∀ v, tab[(vc v).val] = rows v)
     (ha : Rep ec S rows a) (hv : Valid M (ready a) s) :
-    ∃ reads, walk G ec vc S.card tab a s = some (log,reads) ∧ s.pos + reads ≤ M := by
+    ∀ revLog probes, ∃ reads,
+      walkAux G ec vc S.card tab a s revLog probes = some (revLog.reverse ++ log,probes+reads) ∧
+      s.pos + reads ≤ M := by
   induction tr generalizing tab a s with
-  | nil h => exact ⟨0,rfl,by simpa using hv.bound⟩
+  | nil h =>
+    intro revLog probes
+    exact ⟨0, by simp [walkAux], by simpa using hv.bound⟩
   | @cons S rows f g rest log hf hl hh tail ih =>
     let sel := select M (ready a) s
     have hit := (ready_iff ha f).mpr hf
@@ -138,21 +138,37 @@ theorem walk_refines {G : ArcGraph V E} (ec : E ≃o Fin M) (vc : V ≃ Fin N)
           (ready_iff hrep e).mp (by rw [en]; exact after)
         have gg := newlyEligible hh no yes
         simp [cand, gg, en, n]
-    obtain ⟨reads,hr,hle⟩ := ih tab' a' next htab hrep hval
+    intro revLog probes
+    obtain ⟨reads,hr,hle⟩ := ih tab' a' next htab hrep hval ((f,g)::revLog) (probes+sel.probes)
     refine ⟨sel.probes+reads,?_,?_⟩
     · have hcard := Finset.card_erase_add_one hf'
-      rw [← hcard, walk]
+      rw [← hcard, walkAux]
       change (if h : sel.edge < M then _ else _) = _
       rw [dite_eq_left hs.edge_lt]
-      change consume _ _ _ _ _ _ (ec.symm picked) _ = _
-      rw [hpick]
-      simp only [consume, ht, hh]
-      change (walk G ec vc (S.erase f).card tab' a' next).bind _ = _
-      rw [hr]
-      rfl
+      change (match tab[(vc (G.dst (ec.symm picked))).val] with
+        | [] => none
+        | _ :: _ => _) = _
+      simp only [hpick, ht, hh]
+      change walkAux G ec vc (S.erase f).card (tab.set (vc (G.dst (ec.symm picked))).val rest)
+        (update a (ec (ec.symm picked)) (g.map ec))
+        (advance sel.pos (ready (update a (ec (ec.symm picked)) (g.map ec))) cand)
+        ((ec.symm picked,g)::revLog) (probes+sel.probes) = _
+      simp only [hpick]
+      simpa [List.append_assoc,Nat.add_assoc] using hr
     · have hpos := hs.probes_exact
       change sel.pos + reads ≤ M at hle
       omega
+
+/-- The array walk emits precisely the specified transcript. From cursor
+position `s.pos` it probes at most the remaining `M-s.pos` counters, over
+the entire run. -/
+theorem walk_refines {G : ArcGraph V E} (ec : E ≃o Fin M) (vc : V ≃ Fin N)
+    {S : Finset E} {rows : Rows V E} {log : List (E × Option E)}
+    (tr : DecodeTrace G S rows log) (tab : Vector (List (Option E)) N)
+    (a : Vector ℕ M) (s : Cursor) (ht : ∀ v, tab[(vc v).val] = rows v)
+    (ha : Rep ec S rows a) (hv : Valid M (ready a) s) :
+    ∃ reads, walk G ec vc S.card tab a s = some (log,reads) ∧ s.pos + reads ≤ M := by
+  simpa [walk] using walkAux_refines ec vc tr tab a s ht ha hv [] 0
 
 /-- Build the row and counter tables, then run exactly one elimination per edge. -/
 def run (G : ArcGraph V E) (ec : E ≃o Fin M) (vc : V ≃ Fin N) (rows : Rows V E) :=
@@ -172,7 +188,7 @@ theorem run_eq [Fintype E] {G : ArcGraph V E} (ec : E ≃o Fin M) (vc : V ≃ Fi
 
 /-- Materialize the parent map once, with one table write per transcript entry. -/
 def parents (ec : E ≃o Fin M) (log : List (E × Option E)) : Vector (Option E) M :=
-  log.foldr (fun step table => table.set (ec step.1).val step.2) (Vector.replicate M none)
+  log.reverse.foldl (fun table step => table.set (ec step.1).val step.2) (Vector.replicate M none)
 
 theorem parents_get (ec : E ≃o Fin M) (log : List (E × Option E)) (e : E) :
     (parents ec log)[(ec e).val] = logParent log e := by
@@ -181,9 +197,9 @@ theorem parents_get (ec : E ≃o Fin M) (log : List (E × Option E)) (e : E) :
   | cons p tail ih =>
     obtain ⟨x,g⟩ := p
     by_cases h : x = e
-    · subst x; simp [parents,logParent]
+    · subst x; simp [parents,logParent,List.foldl_append]
     · have ne : (ec x).val ≠ (ec e).val := fun eq => h (ec.injective (Fin.ext eq))
-      simpa [parents,logParent,List.lookup_cons,ne,beq_eq_false_iff_ne.mpr (Ne.symm h)] using ih
+      simpa [parents,logParent,List.foldl_append,List.lookup_cons,ne,beq_eq_false_iff_ne.mpr (Ne.symm h)] using ih
 
 /-- Lookups on the returned parent function use the materialized vector. -/
 def runTree (G : ArcGraph V E) (ec : E ≃o Fin M) (vc : V ≃ Fin N) (rows : Rows V E) :

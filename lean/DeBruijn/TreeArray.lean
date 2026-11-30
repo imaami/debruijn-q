@@ -23,37 +23,51 @@ namespace DeBruijn.TreeArray
 
 /-- Read successive readiness flags, at most `fuel` of them. Return the first
 ready index (or the upper bound) and the number of flags actually read. -/
-def scan (ready : Nat → Bool) (p : Nat) : Nat → Nat × Nat
-  | 0 => (p, 0)
-  | fuel + 1 =>
-    if ready p then (p, 1) else
-      let result := scan ready (p + 1) fuel
-      (result.1, result.2 + 1)
+def scan (ready : Nat → Bool) (p fuel : Nat) : Nat × Nat :=
+  loop p fuel 0
+where
+  loop (i : Nat) : Nat → Nat → Nat × Nat
+    | 0, probes => (i, probes)
+    | n + 1, probes =>
+      if ready i then (i, probes + 1) else loop (i + 1) n (probes + 1)
 
-private theorem scan_spec (ready : Nat → Bool) (p fuel : Nat) :
-    let (f, probes) := scan ready p fuel
+private theorem scan_loop_spec (ready : Nat → Bool) (p fuel acc : Nat) :
+    let (f, probes) := scan.loop ready p fuel acc
     p ≤ f ∧ f ≤ p + fuel ∧ (∀ i, p ≤ i → i < f → ready i = false) ∧
-      (f < p + fuel → ready f = true ∧ p + probes = f + 1) := by
-  induction fuel generalizing p with
-  | zero => simp [scan]; omega
+      (f < p + fuel → ready f = true ∧ p + probes = acc + f + 1) ∧
+      (f = p + fuel → probes = acc + fuel) := by
+  induction fuel generalizing p acc with
+  | zero => simp [scan.loop]; omega
   | succ n ih =>
     cases h : ready p with
-    | true => simp [scan, h]; omega
+    | true => simp [scan.loop, h, Nat.add_comm acc p, Nat.add_assoc]; omega
     | false =>
-      generalize he : scan ready (p + 1) n = u
-      obtain ⟨f, probes⟩ := u
-      have hh := ih (p + 1)
+      generalize he : scan.loop ready (p + 1) n (acc + 1) = out
+      obtain ⟨f, probes⟩ := out
+      have hh := ih (p+1) (acc+1)
       rw [he] at hh
-      rcases hh with ⟨hlo, hhi, earlier, ok⟩
-      simp only [scan, h, Bool.false_eq_true, ↓reduceIte, he]
-      refine ⟨by omega, by omega, ?_, ?_⟩
-      · intro i pi if'
-        by_cases hi : i = p
-        · simpa [hi] using h
-        · exact earlier i (by omega) if'
+      rcases hh with ⟨hlo,hhi,earlier,hit,miss⟩
+      simp only [scan.loop, h, Bool.false_eq_true, ↓reduceIte, he]
+      refine ⟨by omega, by omega, ?_, ?_, ?_⟩
+      · intro i hi hi'
+        by_cases e : i = p
+        · simpa [e] using h
+        · exact earlier i (by omega) hi'
       · intro hf
-        obtain ⟨hf, hc⟩ := ok (by omega)
-        exact ⟨hf, by omega⟩
+        obtain ⟨ok,count⟩ := hit (by omega)
+        exact ⟨ok,by omega⟩
+      · intro hf
+        have count := miss (by omega)
+        omega
+
+/-- The scan stops at the first ready index, counting the successful read.
+If it reaches the upper bound, it has read exactly `fuel` flags. -/
+theorem scan_spec (ready : Nat → Bool) (p fuel : Nat) :
+    let (f, probes) := scan ready p fuel
+    p ≤ f ∧ f ≤ p + fuel ∧ (∀ i, p ≤ i → i < f → ready i = false) ∧
+      (f < p + fuel → ready f = true ∧ p + probes = f + 1) ∧
+      (f = p + fuel → probes = fuel) := by
+  simpa [scan] using scan_loop_spec ready p fuel 0
 
 structure Cursor where
   pos : Nat
@@ -116,7 +130,7 @@ theorem select_spec {M : Nat} {ready : Nat → Bool} {s : Cursor}
     obtain ⟨f, probes⟩ := u
     have hh := scan_spec ready s.pos (M - s.pos)
     rw [he] at hh
-    rcases hh with ⟨hlo, hhi, earlier, ok⟩
+    rcases hh with ⟨hlo, hhi, earlier, ok, _⟩
     have none_before : ∀ i, i < f → ready i = false := by
       intro i hi
       by_cases h : i < s.pos

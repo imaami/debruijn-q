@@ -28,35 +28,34 @@ chosen edge pops the queue indexed by the destination address. -/
 def dstGraph (dst : Fin M → Fin N) : ArcGraph (Fin N) (Fin M) := ⟨dst,dst⟩
 
 omit [Fintype V] [DecidableEq V] in
-private theorem map_walk (G : ArcGraph V E) (ec : E ≃o Fin M) (vc : V ≃ Fin N)
+private theorem map_walkAux (G : ArcGraph V E) (ec : E ≃o Fin M) (vc : V ≃ Fin N)
     (dst : Fin M → Fin N) (hd : ∀ f, dst (ec f) = vc (G.dst f))
-    (fuel : ℕ) (tab : Vector (List (Option E)) N) (a : Vector ℕ M) (s : TreeArray.Cursor) :
-    walk (dstGraph dst) (OrderIso.refl _) (Equiv.refl _) fuel
-      (tab.map (List.map (Option.map ec))) a s =
-      (walk G ec vc fuel tab a s).map (fun out => (out.1.map (numberedPair ec),out.2)) := by
-  induction fuel generalizing tab a s with
-  | zero => rfl
+    (fuel : ℕ) (tab : Vector (List (Option E)) N) (a : Vector ℕ M) (s : TreeArray.Cursor)
+    (revLog : List (E × Option E)) (probes : ℕ) :
+    walkAux (dstGraph dst) (OrderIso.refl _) (Equiv.refl _) fuel
+      (tab.map (List.map (Option.map ec))) a s (revLog.map (numberedPair ec)) probes =
+      (walkAux G ec vc fuel tab a s revLog probes).map
+        (fun out => (out.1.map (numberedPair ec),out.2)) := by
+  induction fuel generalizing tab a s revLog probes with
+  | zero => simp [walkAux]
   | succ n ih =>
-    simp only [walk]
-    simp only [dstGraph] at ih
+    simp only [walkAux]
     let sel := TreeArray.select M (ready a) s
     by_cases h : sel.edge < M
     · let f : Fin M := ⟨sel.edge,h⟩
       have he : dst f = vc (G.dst (ec.symm f)) := by simpa using hd (ec.symm f)
       simp only [dite_eq_left (show (TreeArray.select M (ready a) s).edge < M from h)]
-      change consume (dstGraph dst) (OrderIso.refl _) (Equiv.refl _) _ a sel f _ =
-        (consume G ec vc tab a sel (ec.symm f) _).map _
-      simp only [consume, dstGraph, Equiv.refl_apply, OrderIso.refl_apply, he, Vector.getElem_map]
+      have idF : (OrderIso.refl (Fin M)).symm ⟨(TreeArray.select M (ready a) s).edge,h⟩ = f := rfl
+      simp only [dstGraph, Equiv.refl_apply, OrderIso.refl_apply, Vector.getElem_map, idF, he]
       cases ht : tab[(vc (G.dst (ec.symm f))).val] with
       | nil => rfl
       | cons g tail =>
         simp only [List.map_cons, ec.apply_symm_apply]
         have idOpt (o : Option (Fin M)) : o.map (OrderIso.refl (Fin M)) = o := by cases o <;> rfl
         simp only [idOpt]
-        rw [← Vector.map_set, ih]
-        cases walk G ec vc n _ _ _ with
-        | none => rfl
-        | some out => simp [numberedPair]
+        rw [← Vector.map_set]
+        simpa [numberedPair,dstGraph,f,sel] using ih (tab.set (vc (G.dst (ec.symm f))).val tail) _ _
+          ((ec.symm f, g) :: revLog) (probes + sel.probes)
     · simp [show ¬(TreeArray.select M (ready a) s).edge < M from h]
 
 private theorem number_count (ec : E ≃o Fin M) (l : List (Option E)) (e : E) :
@@ -103,7 +102,8 @@ theorem numbered_run [Fintype E] (G : ArcGraph V E) (ec : E ≃o Fin M) (vc : V 
       (Vector.ofFn fun v : Fin N => rows (vc.symm v)).map (List.map (Option.map ec)) := by
     apply Vector.ext
     simp [numberedRows]
-  rw [tab, map_walk G ec vc dst hd]
+  rw [tab]
+  exact map_walkAux G ec vc dst hd _ _ _ _ [] 0
 
 /-- Run the numbered machine. No words are re-encoded or unraveled in its loop. -/
 def indexedRun (dst : Fin M → Fin N) (rows : Rows (Fin N) (Fin M)) :=
