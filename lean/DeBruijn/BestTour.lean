@@ -154,6 +154,39 @@ def followTable {N : ℕ} (G : ArcGraph V E) (vc : V ≃ Fin N) :
       let rest := followTable G vc n (G.dst e) (table.set (vc u).val tail)
       ⟨e :: rest.tour, rest.reads + 1, rest.writes + 1⟩
 
+/-- Tail-recursive worker for `followTable`. The reversed tour is materialized
+once when the walk stops. Each step passes the updated vector to the next
+iteration and releases the preceding vector. -/
+def followTableAux {N : ℕ} (G : ArcGraph V E) (vc : V ≃ Fin N) :
+    ℕ → V → Vector (List E) N → List E → ℕ → TableWalk E
+  | 0, _, _, rev, used => ⟨rev.reverse, used, used⟩
+  | n+1, u, table, rev, used => match table[(vc u).val] with
+    | [] => ⟨rev.reverse, used+1, used⟩
+    | e :: tail => followTableAux G vc n (G.dst e) (table.set (vc u).val tail) (e :: rev) (used+1)
+
+private theorem followTableAux_eq {N : ℕ} (G : ArcGraph V E) (vc : V ≃ Fin N)
+    (n : ℕ) (u : V) (table : Vector (List E) N) (rev : List E) (used : ℕ) :
+    followTableAux G vc n u table rev used =
+      let rest := followTable G vc n u table
+      ⟨rev.reverse ++ rest.tour, used + rest.reads, used + rest.writes⟩ := by
+  induction n generalizing u table rev used with
+  | zero => simp [followTable, followTableAux]
+  | succ n ih =>
+    cases h : table[(vc u).val] with
+    | nil => simp [followTable, followTableAux, h]
+    | cons e tail =>
+      simp [followTable, followTableAux, h, ih, List.append_assoc, Nat.add_assoc,
+        Nat.add_comm 1]
+
+/-- The compiled implementation of the indexed walk. -/
+def followTableTR {N : ℕ} (G : ArcGraph V E) (vc : V ≃ Fin N) (n : ℕ) (u : V)
+    (table : Vector (List E) N) : TableWalk E :=
+  followTableAux G vc n u table [] 0
+
+@[csimp] theorem followTable_eq_TR : @followTable = @followTableTR := by
+  funext V E N G vc n u table
+  simp [followTableTR, followTableAux_eq]
+
 /-- The bounded-index implementation reads the same tour as `follow`. -/
 theorem followTable_eq [DecidableEq V] {N : ℕ} (G : ArcGraph V E) (vc : V ≃ Fin N) (n : ℕ)
     (u : V) (rows : V → List E) (table : Vector (List E) N)
@@ -418,5 +451,80 @@ theorem numbered_tour {N : ℕ} (G : ArcGraph V E) (first : E)
   rw [he,hn] at hw
   rw [hw] at le
   exact ⟨he,le_antisymm bound le,hw⟩
+
+/-- Group a tour in one left-to-right pass over the input. Prepending to
+one bucket per edge costs constant time. Reverse each bucket once at the end
+to recover the order in which its vertex was visited. -/
+def exitTable {N : ℕ} (G : ArcGraph V E) (vc : V ≃ Fin N) (l : List E) : Vector (List E) N :=
+  let buckets := l.foldl (fun (tab : Vector (List E) N) e =>
+    let i := (vc (G.src e)).val
+    tab.set i (e :: tab[i])) (Vector.replicate N [])
+  buckets.map List.reverse
+
+omit [DecidableEq E] [Fintype E] in
+theorem exitTable_get {N : ℕ} (G : ArcGraph V E) (vc : V ≃ Fin N) (l : List E) (v : V) :
+    (exitTable G vc l)[(vc v).val] = exits G l v := by
+  let push := fun (tab : Vector (List E) N) (e : E) =>
+    let i := (vc (G.src e)).val
+    tab.set i (e :: tab[i])
+  have aux (acc : Vector (List E) N) :
+      ((l.foldl push acc)[(vc v).val]).reverse = acc[(vc v).val].reverse ++ exits G l v := by
+    induction l generalizing acc with
+    | nil => simp [exits]
+    | cons e tail ih =>
+      rw [List.foldl_cons, ih]
+      by_cases hv : G.src e = v
+      · simp [push, hv, exits]
+      · have ne : (vc (G.src e)).val ≠ (vc v).val := fun h => hv (vc.injective (Fin.ext h))
+        simp [push, ne, exits, hv]
+  simpa [exitTable, push] using aux (Vector.replicate N [])
+
+/-- Materialize all queues in vertex-number order. Both maps reconstruct
+the same ordered rows at every vertex. -/
+def orderTableEquiv {N : ℕ} (G : ArcGraph V E) (first : E) (vc : V ≃ Fin N) :
+    {rows // IsOrder G first rows} ≃
+      {tab : Vector (List E) N // IsOrder G first (fun v => tab[(vc v).val])} where
+  toFun rows := ⟨Vector.ofFn (fun i => rows.val (vc.symm i)), by simpa using rows.property⟩
+  invFun tab := ⟨fun v => tab.val[(vc v).val], tab.property⟩
+  left_inv rows := by apply Subtype.ext; funext v; simp
+  right_inv tab := by apply Subtype.ext; ext i hi; simp
+
+/-- Construct the tour with an indexed queue table and recover the local
+orders by grouping the tour once. The intermediate equivalence returns an
+actual vector before any vertex lookups. The edge count can be supplied
+without enumerating the edge type. -/
+def indexedTourEquiv {N : ℕ} (G : ArcGraph V E) (first : E)
+    (balanced : ∀ v, (Finset.univ.filter fun e => G.src e = v).card =
+      (Finset.univ.filter fun e => G.dst e = v).card)
+    (positive : ∀ v, ∃ e, G.src e = v) (vc : V ≃ Fin N) (edges : ℕ)
+    (edgeCount : edges = Fintype.card E) :
+    {rows // IsOrder G first rows} ≃ {l // IsTour G first l} := by
+  let tables := orderTableEquiv G first vc
+  let ref := tables.symm.trans (tourEquiv G first balanced positive)
+  let forward (tab : {a : Vector (List E) N // IsOrder G first (fun v => a[(vc v).val])}) :=
+    (followTable G vc edges (G.src first) tab.val).tour
+  have fw (tab) : forward tab = (ref tab).val := by
+    dsimp only [forward]
+    rw [edgeCount]
+    exact followTable_eq G vc _ _ _ tab.val (fun _ => rfl)
+  let toTour tab : {l // IsTour G first l} := ⟨forward tab, (fw tab).symm ▸ (ref tab).property⟩
+  let fromTour (t : {l // IsTour G first l}) :
+      {a : Vector (List E) N // IsOrder G first (fun v => a[(vc v).val])} :=
+    ⟨exitTable G vc t.val, by simpa only [exitTable_get] using order_of_tour t.property positive⟩
+  have F (tab) : toTour tab = ref tab := Subtype.ext (fw tab)
+  have B (t) : fromTour t = ref.symm t := by
+    apply tables.symm.injective
+    rw [Equiv.symm_trans_apply, Equiv.symm_symm, Equiv.symm_apply_apply]
+    exact Subtype.ext (funext (exitTable_get G vc t.val))
+  exact tables.trans ⟨toTour, fromTour, fun q => by rw [B, F, Equiv.symm_apply_apply],
+    fun t => by rw [F, B, Equiv.apply_symm_apply]⟩
+
+theorem indexedTourEquiv_eq {N : ℕ} (G : ArcGraph V E) (first : E) (balanced positive)
+    (vc : V ≃ Fin N) (edges : ℕ) (edgeCount : edges = Fintype.card E) :
+    indexedTourEquiv G first balanced positive vc edges edgeCount = tourEquiv G first balanced positive := by
+  apply Equiv.ext
+  intro q
+  subst edges
+  exact Subtype.ext (numbered_tour G first balanced positive vc q).1
 
 end DeBruijn.Best

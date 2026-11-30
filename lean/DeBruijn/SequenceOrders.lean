@@ -237,7 +237,8 @@ def basedSequenceCode {k : ℕ} (hk : 2 ≤ k) (m : ℕ) :
       exact Fintype.card_congr ((stageOutgoingEquiv v).symm.trans (stageIncomingEquiv v))
     let code := TreeCoding.spanningTreeCode hk m (G.src first)
     exact (((code.prodCongr (Equiv.refl _)).trans (treeOrders G first (letterBasis d m))).trans
-      (Best.tourEquiv G first bal (fun v => ⟨(stageOutgoingEquiv v 0).val, (stageOutgoingEquiv v 0).property⟩))).trans
+      (Best.indexedTourEquiv G first bal (fun v =>
+        ⟨(stageOutgoingEquiv v 0).val, (stageOutgoingEquiv v 0).property⟩) TreeCoding.wordNumber ((d+1)^(m+1)) (by simp))).trans
         (tourWordEquiv first (by simp))
 
 /-- Corollary 24, with cyclic words taken modulo rotation. -/

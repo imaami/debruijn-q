@@ -15,6 +15,7 @@ public import DeBruijn.Search
 public import DeBruijn.SmallCases
 public import DeBruijn.Order2
 public import DeBruijn.TreeExamples
+public import DeBruijn.SequenceExamples
 public import DeBruijn.Audit
 
 /-!
