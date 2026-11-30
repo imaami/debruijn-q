@@ -5,8 +5,8 @@ public import DeBruijn.SmallCases
 /-!
 # Theorem 2: the least discrepancy at order 2 (Section 4 of the paper)
 
-`minDisc2 k` is the value of Theorem 2 (`thm:order2`): `3` for `k = 3` and `k = 4`, and `2`
-otherwise.
+For alphabets of size `k ≥ 2`, Theorem 2 (`thm:order2`) identifies `minDisc2 k` as the least
+discrepancy. Its value is `3` for `k = 3` and `k = 4`, and `2` otherwise.
 
 `min_discrepancy_order_two_of_chain` is Theorem 2 for one `k`, under the hypothesis that there
 is a chain on `k` symbols if `k ≥ 6`. For `k ≤ 10` all chains needed are certified below
@@ -17,7 +17,7 @@ is a chain on `k` symbols if `k ≥ 6`. For `k ≤ 10` all chains needed are cer
 
 namespace DeBruijn
 
-/-- The least discrepancy of a `k`-ary de Bruijn sequence of order `2`, by Theorem 2. -/
+/-- For `k ≥ 2`, the least discrepancy of a `k`-ary de Bruijn sequence of order `2` (Theorem 2). -/
 def minDisc2 (k : ℕ) : ℕ := if k = 3 ∨ k = 4 then 3 else 2
 
 /-- **Theorem 2** (`thm:order2`) for one `k`, given a chain on `k` symbols if `k ≥ 6`: the

@@ -13,7 +13,7 @@ public import Mathlib.Tactic.Ring
 
 The definitions of Section 2 of the paper, and the number `D k n` of Theorem 1.
 
-* `CyclicWord α N`: a cyclic word of length `N`, a word whose indices are read modulo `N`;
+* `CyclicWord α N`: for positive `N`, a word whose `N` positions are read modulo `N`;
 * `CyclicWord.count x i ℓ a`: the number of occurrences of the symbol `a` in the factor
   `x_i x_{i+1} ⋯ x_{i+ℓ-1}`;
 * `CyclicWord.IsDeBruijn x n`: `x` is a de Bruijn sequence of order `n`;
@@ -27,8 +27,8 @@ namespace DeBruijn
 
 open Finset
 
-/-- A cyclic word of length `N` over `α`: a word `x₀ x₁ ⋯ x_{N-1}` whose indices are read
-modulo `N`. -/
+/-- A word indexed by `ZMod N`. For `N > 0` these are the `N` positions of a finite cyclic
+word. At `N = 0`, Mathlib defines `ZMod 0` as `ℤ`, so the word is indexed by all integers. -/
 abbrev CyclicWord (α : Type*) (N : ℕ) : Type _ := ZMod N → α
 
 namespace CyclicWord
@@ -36,7 +36,7 @@ namespace CyclicWord
 variable {α : Type*} {N : ℕ}
 
 /-- `x.count i ℓ a` is the number of occurrences of the symbol `a` in the factor
-`x_i x_{i+1} ⋯ x_{i+ℓ-1}` of the cyclic word `x`. -/
+`x_i x_{i+1} ⋯ x_{i+ℓ-1}`. For `N = 0` this counts along an interval of integers. -/
 def count [DecidableEq α] (x : CyclicWord α N) (i : ZMod N) (ℓ : ℕ) (a : α) : ℕ :=
   #{j ∈ range ℓ | x (i + (j : ℕ)) = a}
 
@@ -55,7 +55,8 @@ theorem IsDeBruijn.injective {x : CyclicWord α N} {n : ℕ} (hx : x.IsDeBruijn 
 /-- The discrepancy of the cyclic word `x`: the largest value of `|f|_a - |f|_c`, where `f`
 runs over the factors of `x`, which begin at a position `i < N` and have a length `ℓ` with
 `1 ≤ ℓ ≤ N`, and `a`, `c` run over the symbols. The subtraction is the one of `ℕ`, which
-does not change the largest value, as that is not negative. See `disc_le_iff`. -/
+does not change the largest value, as that is not negative. For `N = 0` the range of starts
+is empty and the result is zero. See `disc_le_iff` for the positive-length case. -/
 def disc [Fintype α] [DecidableEq α] (x : CyclicWord α N) : ℕ :=
   (range N).sup fun i => (Icc 1 N).sup fun ℓ => univ.sup fun a : α => univ.sup fun c : α =>
     x.count i ℓ a - x.count i ℓ c

@@ -10,8 +10,9 @@ A chain on `k` symbols consists of `k` paths, each a permutation of the symbols.
 it is given by a function `P`, where `P q r` is the symbol at the place `r` of the path `q`,
 for `q, r < k`. The cyclic word `P_0 P_1 ⋯ P_{k-1}` is `blockWord k P`.
 
-`IsBlockChain.isDeBruijn` and `IsBlockChain.disc_eq` are Proposition 15: the cyclic word of
-a chain is a de Bruijn sequence of order `2` with discrepancy `2`. `IsBlockChain.exists_last`
+For a nonempty alphabet, `IsBlockChain.isDeBruijn` proves that the cyclic word of a chain
+is a de Bruijn sequence of order `2`. For `k ≥ 2`, `IsBlockChain.disc_eq` proves that its
+discrepancy is `2`. These are the sequence claims of Proposition 15. `IsBlockChain.exists_last`
 and `IsBlockChain.last_inj` say that every symbol is the last symbol of exactly one path.
 
 Chains as lists of paths, which is the form of the definition in the paper, are in
@@ -205,7 +206,7 @@ theorem IsBlockChain.isDeBruijn [DecidableEq α] (hP : IsBlockChain k P)
   apply ZMod.val_injective
   rw [← Nat.div_add_mod' i.val k, ← Nat.div_add_mod' j.val k, key.1, key.2]
 
-/-- **Proposition 15**, third statement. The cyclic word of a chain has discrepancy `2`. A
+/-- **Proposition 15**, third statement. For `k ≥ 2`, the cyclic word of a chain has discrepancy `2`. A
 whole path has one symbol `a` and one symbol `c`, so every partial sum of the weights is
 `-1`, `0` or `1`. -/
 theorem IsBlockChain.disc_eq [DecidableEq α] (hP : IsBlockChain k P) (hk : k = Fintype.card α)

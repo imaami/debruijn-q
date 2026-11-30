@@ -9,13 +9,15 @@ This file has what is needed to check a de Bruijn sequence that is given as a li
 
 * `CyclicWord.isDeBruijn_of_injective`: a cyclic word of length `k^n` whose windows of length
   `n` are pairwise different is a de Bruijn sequence of order `n`.
-* `CyclicWord.IsDeBruijn.le_disc`: a de Bruijn sequence of order `n` has discrepancy at least
-  `n`, because it has the factor `a^n` (Section 2 of the paper).
+* `CyclicWord.IsDeBruijn.le_disc`: over at least two symbols, a de Bruijn sequence of order `n`
+  has discrepancy at least `n`, because it has the factor `a^n` (Section 2 of the paper).
 * `CyclicWord.disc_le_of_psum`: the discrepancy is at most `d` if the partial sums of the
   weights differ by at most `d`.
 * `isDeBruijn_cyc` and `disc_cyc_le`: the same two tests for a list, in a form that `decide`
-  can evaluate. The second one is the linear scan of the program `dbcheck.py`: it follows
-  the running difference of the numbers of two symbols twice around the word.
+  can evaluate. The second checks the spread of the running count difference twice around
+  the word. A passing check certifies the bound. A failing check can arise from a factor
+  longer than the word. For example, `[0, 0, 1]` has discrepancy two, but the doubled scan
+  reaches three. The exact scan in `dbcheck.py` handles wrapping factors using the one-lap total.
 -/
 
 @[expose] public section
@@ -50,8 +52,7 @@ theorem IsDeBruijn.card_eq {x : CyclicWord α N} (hx : x.IsDeBruijn n) :
 
 variable [DecidableEq α]
 
-/-- A de Bruijn sequence of order `n` has the factor `a^n`, so its discrepancy is at least
-`n`. -/
+/-- Over at least two symbols, the constant factor `a^n` gives discrepancy at least `n`. -/
 theorem IsDeBruijn.le_disc {x : CyclicWord α N} (hx : x.IsDeBruijn n)
     (hk : 2 ≤ Fintype.card α) : n ≤ x.disc := by
   rcases Nat.eq_zero_or_pos n with rfl | hn

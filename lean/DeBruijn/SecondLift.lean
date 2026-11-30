@@ -91,14 +91,6 @@ theorem secondLift (w z : RainbowPath k α) {v : ℕ → α}
     split_ifs at e <;>
       first | omega |
         (have h := z.path_inj _ (by omega) _ (by omega) (Option.some.inj e); omega)
-  have hlast (q : ℕ) (hq : 0 < q) (hq' : q < k) :
-      w.blocks q (k-1) = w.path (k-1-q) := by
-    let i := k-1-q
-    have hc' := w.cut_lt i (by dsimp [i]; omega)
-    have e : cycleWrap k (w.cut i+1+(k-1)) = w.cut i := by
-      unfold cycleWrap; split <;> omega
-    change (if q = 0 then _ else w.cycle (w.colour i) (cycleWrap k (w.cut i+1+(k-1)))) = w.path i
-    rw [ite_eq_right (by omega), e, ← w.cut_src i (by dsimp [i]; omega)]
   have hcut (q : ℕ) (hq : 0 < q) (hq' : q < k) : u.cut q + 1 < k := by
     obtain ⟨a,ha,e⟩ := u.covers q hq hq'
     exact e ▸ (u.hit a ha).2.2.1
@@ -109,7 +101,7 @@ theorem secondLift (w z : RainbowPath k α) {v : ℕ → α}
     rw [ed]
     simp [X, rows, ChainLift.insert, show ¬ k < 1 by omega, show k ≠ 1 by omega,
       show ¬ k < u.cut (k-j-2+1)+1 by omega, show k ≠ u.cut (k-j-2+1)+1 by omega,
-      hlast (k-j-2+1) (by omega) (by omega), eq, hend]
+      w.blocks_last (q := k-j-2+1) (by omega) (by omega), eq, hend]
   · intro q hq hne
     match q with
     | 0 =>

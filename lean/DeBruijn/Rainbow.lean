@@ -52,7 +52,8 @@ private theorem first {q : ℕ} (hq : q < k) (h : 0 < q) :
     w.blocks q 0 = w.path ((k - 1 - q) + 1) := by
   simpa [blocks, Nat.ne_of_gt h] using (w.cut_dst (k - 1 - q) (by omega)).symm
 
-private theorem last {q : ℕ} (hq : q < k) (h : 0 < q) :
+/-- A positive row ends at the source of its removed rainbow arc. -/
+theorem blocks_last {q : ℕ} (hq : q < k) (h : 0 < q) :
     w.blocks q (k - 1) = w.path (k - 1 - q) := by
   let i := k - 1 - q
   have hi : i + 1 < k := by dsimp [i]; omega
@@ -86,10 +87,10 @@ theorem isBlockChain (hk : 2 ≤ k) : IsBlockChain k w.blocks := by
       · subst q
         simp only [blocks, ite_eq_left]
         congr 1; omega
-      · rw [w.last hq (by omega)]
+      · rw [w.blocks_last hq (by omega)]
         congr 1; omega
     · have hq' : q + 1 = k := by omega
-      rw [hq', Nat.mod_self, w.last hq (by omega)]
+      rw [hq', Nat.mod_self, w.blocks_last hq (by omega)]
       simp only [blocks, ite_eq_left]
       congr 1; omega
   · intro q hq q' hq' r s hr hs hsrc hdst
