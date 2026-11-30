@@ -54,12 +54,19 @@ elab "#assert_standard_axioms " ids:ident+ : command => do
   DeBruijn.fixed_root_sampling_linear
   DeBruijn.TreeCoding.Tower.sample_eq
   DeBruijn.TreeCoding.Tower.sampling_resources
+  DeBruijn.TreeCoding.Tower.implementation_resources
   DeBruijn.TreeCoding.Tower.parent_word_bound
   DeBruijn.TreeCoding.Tower.counter_word_bound
   DeBruijn.Bidkhori.Fast.indexed_realizes
+  DeBruijn.Bidkhori.Fast.run_pass_lengths
+  DeBruijn.TreeArray.scan_spec
   DeBruijn.Bidkhori.Fast.inverseRun_correct
   DeBruijn.Bidkhori.Fast.inverseRun_passes
   DeBruijn.Best.numbered_tour
+  DeBruijn.Best.followTable_eq_TR
+  DeBruijn.Best.exitTable_get
+  DeBruijn.Best.indexedTourEquiv_eq
+  DeBruijn.arrayCyc_toArray
   DeBruijn.SequenceCode.basedSequenceCode
   DeBruijn.SequenceCode.cyclicSequenceCode
   DeBruijn.SequenceCode.binarySequenceCode

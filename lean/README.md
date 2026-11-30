@@ -1,7 +1,7 @@
 # Lean proofs for *Three open questions on de Bruijn sequences*
 
-This project formalizes the three main results of manuscript v4.2. The theorem
-numbers below refer to the PDF in the repository root.
+The theorem numbers below refer to manuscript v4.2 in the repository root.
+The table gives the statements checked by Lean and the scope of the complexity model.
 
 | Result | Lean declaration | What the statement gives |
 |---|---|---|
@@ -10,7 +10,7 @@ numbers below refer to the PDF in the repository root.
 | Chain existence in Section 4 | `DeBruijn.exists_pathChain` | For every `k ≥ 6` there is a list of Hamiltonian paths covering the directed arcs exactly once, in cyclic endpoint order. |
 | Theorem 3, bijection | `DeBruijn.TreeCoding.spanningTreeCode` | An equivalence, with encoder and decoder, from words of exactly `k^m - m - 1` letters to spanning in-trees of the de Bruijn graph at the specified root. |
 | Theorem 3, randomness | `DeBruijn.fixed_root_sampling` | Independent uniform letters give every tree probability `1 / k^(k^m - m - 1)`. Any surjective fixed-length sampler needs at least that many letters. |
-| Theorem 3, complexity | `DeBruijn.fixed_root_sampling_linear` | The indexed RAM algorithm has worst-case linear work and storage in `V = k^m`. Each stage returns the parent relation of the bijection. |
+| Theorem 3, complexity | `DeBruijn.fixed_root_sampling_linear` | The numbered sampler returns the tree of the bijection. The model's charges for table passes, cursor probes and reserved word slots are linear in `V = k^m`. |
 
 ## Build and check
 
@@ -38,7 +38,8 @@ same pinned dependencies.
 
 ## Discrepancy and chains
 
-`CyclicWord α N` is a function from `ZMod N` to the alphabet.
+`CyclicWord α N` is a function from `ZMod N` to the alphabet. For positive
+`N` it has `N` cyclic positions. At modulus zero its positions are integers.
 `IsDeBruijn n` requires exactly one position for each length-`n` word.
 `disc` maximizes the difference between two symbol counts over all cyclic
 factors of lengths one through `N`. Both discrepancy theorems use these
@@ -75,16 +76,26 @@ bijections along successive prefixes of the root.
 | Root redirection and de Bruijn line graphs (Lemma 22) | `RootedTree`, `TreeStage` |
 | Prefix composition, input addresses and output distribution | `TreeCoding`, `TreeSlots`, `TreeNumbering`, `TreeUniform`, `Sampling` |
 | Least-ready cursor, occurrence counters, forward and inverse array walks (Lemma 23) | `TreeArray`, `TreeCounters`, `TreeFast`, `TreeFastEquiv`, `TreeFastInverse` |
-| Numbered sampler and whole-tower cost and memory | `TreeIndexed`, `TreeDigitTable`, `TowerRows`, `TreeCost`, `TowerCost`, `FastTower`, `ForwardSampling` |
+| Numbered sampler, pass counts and storage charges | `TreeIndexed`, `TreeDigitTable`, `TowerRows`, `TreeCost`, `TowerCost`, `FastTower`, `ForwardSampling` |
 | Executable fixtures with nonzero roots | `TreeExamples` |
 
-The executable entry point is `DeBruijn.TreeCoding.Tower.sample`. It returns the big-endian root address and a table with one optional parent letter per vertex. The build exercises the indexed sampler, the reference bijection and its inverse on the same Python fixtures.
+The executable entry point is `DeBruijn.TreeCoding.Tower.sample`. It returns
+the big-endian root address and a table with one optional parent letter per
+vertex. The build exercises the indexed sampler, the reference bijection and
+its inverse on the same Python fixtures.
 
-The cost model charges indexed word operations as in the paper. It bounds the
-total number of actual cursor probes, accounts for constructing the queues and
-parent tables, and sums the work over all levels. Words and roots use big-endian
-base-`k` numbering as in `uniform_tree.py`. Execution time and memory use of
-Lean's evaluator are outside this cost model.
+For `V = k^m`, Lean bounds the work charge by `36V` visits and the storage
+charge by `23V` logical word slots, including the input and root bookkeeping.
+The traversal counts cursor probes as it runs. The other charges use the sizes
+of the row tables and the emitted transcript, including the passes that reverse
+the transcript. `Bidkhori.Fast.run_pass_lengths` proves the relevant lengths
+for each successful stage on a valid tree array.
+
+To transfer these bounds to a particular RAM implementation,
+`TreeCoding.Tower.implementation_resources` requires per-stage bounds on its
+primitive operations and live words at fixed prices per visit and slot. The
+caller supplies those bounds, including the cost of indexing and updating
+tables. The formalization leaves that obligation open for Lean's compiled code.
 
 ## From trees to de Bruijn sequences
 
@@ -93,10 +104,13 @@ Corollary 24 combines the tree code with a permutation of the remaining
 words beginning at the specified zero loop. `SequenceCode.cyclicSequenceCode`
 identifies them with cyclic words modulo rotation. The binary specialization
 `SequenceCode.binarySequenceCode` uses exactly `2^m - m - 1` bits. The BEST
-bijection and its indexed traversal are in `BestTour`. The latter performs
-one queue read and one write per edge. `SequenceCode.probability_sequence`
-gives each rotation class the same exact rational probability under independent
-uniform letters and local orders.
+bijection and its indexed traversal are in `BestTour`. The encoder performs
+one queue read and one write per edge and materializes the tour in an array
+for symbol lookups. The inverse groups edges by source in one pass and restores
+their order within each row. `SequenceExamples` checks a ternary encoding and
+recovers both the tree input and the local permutations. Under independent
+uniform letters and local orders, `SequenceCode.probability_sequence` gives
+each rotation class the same exact rational probability.
 
 ## Proof audit and scope
 
